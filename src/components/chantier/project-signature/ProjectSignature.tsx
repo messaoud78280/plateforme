@@ -25,6 +25,8 @@ export type ProjectSignatureProps = {
   statusSlot: ReactNode;
   teamHref?: string | null;
   agendaHref: string;
+  /** Accès « Identité du chantier » (panneau latéral). */
+  identitySlot?: ReactNode;
   overflowSlot: ReactNode;
   className?: string;
 };
@@ -44,6 +46,7 @@ export function ProjectSignature({
   statusSlot,
   teamHref,
   agendaHref,
+  identitySlot,
   overflowSlot,
   className,
 }: ProjectSignatureProps) {
@@ -131,6 +134,7 @@ export function ProjectSignature({
           <Link href={agendaHref} className="bw-psig__btn">
             Agenda
           </Link>
+          {identitySlot}
           <div className="bw-psig__overflow">{overflowSlot}</div>
         </div>
       </div>

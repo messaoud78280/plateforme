@@ -75,13 +75,23 @@ export function buildChatgptContextSkeleton(input: {
     baseVersion: input.target.version,
     data: input.data,
   });
+  // Phase 5 — garde identité : rappel lecture seule, sans coordonnées personnelles.
+  const data = {
+    ...(input.data ?? {}),
+    project_identity_guard: {
+      type: "bework_project_identity_v1",
+      project_id: input.project?.id ?? null,
+      project_title: input.project?.title ?? null,
+      note: "Identité chantier en lecture seule. Ne pas modifier client, adresses contractuelles ni rattachements via le patch. Les conflits détaillés sont sur la fiche Identité du chantier.",
+    },
+  };
   return {
     type: BEWORK_CONTEXT_FORMAT,
     schema_version: BEWORK_CONTEXT_SCHEMA_VERSION,
     section: input.section,
     project: input.project,
     target: input.target,
-    data: input.data ?? {},
+    data,
     relationships: {
       quote_items: input.quoteItems ?? [],
     },

@@ -157,6 +157,8 @@ export function analyzeBeworkPatchInput(input: {
   context?: BeworkChatgptContextV1 | null;
   /** Sous-graphe Impact Engine (si chargé). */
   subgraph?: ImpactSubgraph | null;
+  /** Organisation de session — contrôle croisé P0.4. */
+  sessionOrganizationId?: string | null;
 }): BeworkPatchAnalyzeResult {
   const parsed = parseBeworkPatch(input.raw);
   if (!parsed.ok) {
@@ -186,7 +188,9 @@ export function analyzeBeworkPatchInput(input: {
     warnings = [...warnings, ...v.warnings];
   }
   if (input.context) {
-    const v = validatePatchAgainstChatgptContext(patch, input.context);
+    const v = validatePatchAgainstChatgptContext(patch, input.context, {
+      sessionOrganizationId: input.sessionOrganizationId ?? input.snapshot?.organizationId,
+    });
     errors = [...errors, ...v.errors];
     warnings = [...warnings, ...v.warnings];
   }

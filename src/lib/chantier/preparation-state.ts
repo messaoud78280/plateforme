@@ -20,6 +20,7 @@ import {
   resolveProjectQuote,
   resolveProjectVisit,
   studyHasPlanSource,
+  suggestOrphanVisitsForProject,
   visitSharesSite,
   type PreparationEntryMode,
   type PreparationPlan,
@@ -41,6 +42,7 @@ export {
   resolveProjectQuote,
   resolveProjectVisit,
   studyHasPlanSource,
+  suggestOrphanVisitsForProject,
   visitSharesSite,
 };
 

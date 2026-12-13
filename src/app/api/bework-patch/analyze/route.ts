@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { requirePrepApiContext, prepErrorResponse } from "@/lib/preparation/access";
 import { analyzeBeworkPatchInput } from "@/lib/bework-patch/analyze";
+import {
+  collectAllowedTargetIdsFromSubgraph,
+  subgraphHasScopedEntities,
+} from "@/lib/bework-patch/allowed-targets";
 import { buildUniversalPatchContext } from "@/lib/bework-patch/build-context";
 import { loadImpactSubgraph } from "@/lib/bework-patch/impact/load-subgraph";
 import { parseBeworkPatch } from "@/lib/bework-patch/parse";
@@ -49,20 +53,6 @@ export async function POST(req: Request) {
       });
     }
 
-    const snapshot =
-      (context?.target.version != null || body.currentVersion != null) &&
-      (projectId || section === "VISIT")
-        ? {
-            organizationId: guard.ctx.orgId,
-            projectId,
-            /**
-             * CTX-07 : préférer la version live du contexte (DB) plutôt que
-             * la version UI potentiellement stale / hardcodée.
-             */
-            currentVersion: context?.target.version ?? body.currentVersion!,
-          }
-        : null;
-
     let subgraph = null;
     const parsed = parseBeworkPatch(body.raw);
     // CTX-09A : charger le subgraph pour toute section AVAILABLE (NOTICE inclus).
@@ -77,11 +67,33 @@ export async function POST(req: Request) {
       }
     }
 
+    // P0.4 / Phase 5 — périmètre cible calculé serveur (jamais fourni par le client).
+    const allowedTargetIds =
+      subgraph && subgraphHasScopedEntities(subgraph)
+        ? collectAllowedTargetIdsFromSubgraph(subgraph)
+        : undefined;
+
+    const snapshot =
+      (context?.target.version != null || body.currentVersion != null) &&
+      (projectId || section === "VISIT")
+        ? {
+            organizationId: guard.ctx.orgId,
+            projectId,
+            /**
+             * CTX-07 : préférer la version live du contexte (DB) plutôt que
+             * la version UI potentiellement stale / hardcodée.
+             */
+            currentVersion: context?.target.version ?? body.currentVersion!,
+            allowedTargetIds,
+          }
+        : null;
+
     const result = analyzeBeworkPatchInput({
       raw: body.raw,
       snapshot,
       context,
       subgraph,
+      sessionOrganizationId: guard.ctx.orgId,
     });
 
     let commitMeta = null;

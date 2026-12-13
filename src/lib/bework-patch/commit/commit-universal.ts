@@ -10,6 +10,11 @@ import { calculateLine, roundMoney } from "@/lib/commercial/money";
 import { computeStudy } from "@/lib/preparation/engine/compute";
 import { invalidateFinalValidationIfNeeded } from "@/lib/preparation/service";
 import { parseBeworkPatch } from "@/lib/bework-patch/parse";
+import {
+  collectAllowedTargetIdsFromSubgraph,
+  subgraphHasScopedEntities,
+} from "@/lib/bework-patch/allowed-targets";
+import { validatePatchContext } from "@/lib/bework-patch/validate-context";
 import { analyzePatchImpact } from "@/lib/bework-patch/impact/analyze-impact";
 import { loadImpactSubgraph } from "@/lib/bework-patch/impact/load-subgraph";
 import { evaluatePatchSourceProtection } from "@/lib/bework-patch/impact/source-protection";
@@ -90,18 +95,38 @@ export async function commitUniversalPatch(input: {
     if (patchProject && inputProject && patchProject !== inputProject) {
       return {
         ok: false,
-        error: "Le projet du patch ne correspond pas.",
+        error:
+          "Cette proposition concerne un autre chantier. Aucune modification n’a été enregistrée.",
         code: "PROJECT_MISMATCH",
       };
     }
-  } else if (patchProject !== inputProject) {
+  } else if (!inputProject || !patchProject || patchProject !== inputProject) {
     return {
       ok: false,
-      error: "Le projet du patch ne correspond pas.",
+      error:
+        !inputProject || !patchProject
+          ? "Chantier manquant ou incohérent. Rouvrez la fiche chantier puis recollez le contexte."
+          : "Cette proposition concerne un autre chantier. Aucune modification n’a été enregistrée.",
       code: "PROJECT_MISMATCH",
     };
   }
   const resolvedProjectId = inputProject || patchProject || "";
+
+  // P0.4 — le chantier doit appartenir à l’organisation de session (sauf VISIT autonome sans projet).
+  if (resolvedProjectId) {
+    const owned = await prisma.project.findFirst({
+      where: { id: resolvedProjectId, organizationId: input.orgId },
+      select: { id: true },
+    });
+    if (!owned) {
+      return {
+        ok: false,
+        error:
+          "Ce chantier n’appartient pas à votre organisation. Aucune modification n’a été enregistrée.",
+        code: "ORGANIZATION_MISMATCH",
+      };
+    }
+  }
 
   // Pré-check duplicate (UX)
   const existing = await prisma.beworkUniversalPatch.findUnique({
@@ -116,7 +141,7 @@ export async function commitUniversalPatch(input: {
   if (existing) {
     return {
       ok: false,
-      error: "Ce patch a déjà été appliqué.",
+      error: "Cette proposition a déjà été enregistrée.",
       code: "DUPLICATE_PATCH",
     };
   }
@@ -127,6 +152,36 @@ export async function commitUniversalPatch(input: {
     projectId: resolvedProjectId || null,
     patch,
   });
+
+  // Phase 5 — revérifier le périmètre cible au commit (indépendamment du preview).
+  if (subgraphHasScopedEntities(subgraph)) {
+    const allowedTargetIds = collectAllowedTargetIdsFromSubgraph(subgraph);
+    const scopeCheck = validatePatchContext(patch, {
+      organizationId: input.orgId,
+      projectId: resolvedProjectId || null,
+      currentVersion: patch.origin.base_version,
+      allowedTargetIds,
+    });
+    // Ne bloquer ici que les cibles hors périmètre / projet (la version est déjà
+    // contrôlée via fingerprint + impact).
+    const scopeErrors = scopeCheck.errors.filter(
+      (e) =>
+        e.code === "PROJECT_MISMATCH" ||
+        e.code === "INVALID_TARGET" ||
+        e.code === "ORGANIZATION_MISMATCH",
+    );
+    if (scopeErrors.length) {
+      return {
+        ok: false,
+        error:
+          scopeErrors[0]?.message ??
+          "Cette modification vise un élément hors du chantier ouvert.",
+        code: scopeErrors[0]?.code ?? "INVALID_TARGET",
+        errors: scopeErrors,
+      };
+    }
+  }
+
   const impact = analyzePatchImpact({ patch, subgraph });
   const preferredPlanId =
     patch.origin.section === "PLANNING" ? patch.origin.entity_id : null;

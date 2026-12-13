@@ -51,11 +51,13 @@ const morel = buildPreparationSnapshot({
   ],
   plans: [],
 });
-assert.equal(morel.visitId, "visit-guyancourt");
-assert.equal(morel.modules[0]?.stateLabel, "Relevé en cours");
+// P0.1 — sans projectId / commercialQuoteId explicite, pas de rattachement auto.
+assert.equal(morel.visitId, null);
+assert.equal(morel.modules[0]?.stateLabel, "À faire");
 assert.equal(morel.modules[1]?.stateLabel, "À préparer");
 assert.equal(morel.modules[2]?.stateLabel, "Brouillon");
-assert.equal(morel.nextAction, "Terminer la visite");
+// Priorité nextAction inchangée : métré absent avant visite à planifier.
+assert.equal(morel.nextAction, "Préparer le métré");
 
 const c01 = buildPreparationSnapshot({
   projectId: "p-c01",

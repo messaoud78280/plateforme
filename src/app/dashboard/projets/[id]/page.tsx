@@ -66,6 +66,7 @@ import {
   ProjectProfitabilitySkeleton,
 } from "@/components/chantier/ProjectProfitabilityDeferred";
 import { ProjectSignature } from "@/components/chantier/project-signature/ProjectSignature";
+import { ProjectIdentityPanel } from "@/components/chantier/ProjectIdentityPanel";
 import { ProjectStatusBadge } from "@/components/chantier/project-signature/ProjectStatusBadge";
 import {
   projectSignatureRef,
@@ -817,6 +818,9 @@ export default async function ProjetDetailPage({
             : null
         }
         agendaHref={`/dashboard/agenda?projectId=${encodeURIComponent(id)}`}
+        identitySlot={
+          !isExternalViewer ? <ProjectIdentityPanel projectId={id} /> : null
+        }
         overflowSlot={
           <ProjectSignatureOverflowMenu
             projectId={id}

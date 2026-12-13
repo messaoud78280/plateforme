@@ -128,6 +128,10 @@ function workTokens(text: string): string[] {
   ];
 }
 
+/**
+ * Similarité adresse / code postal — **suggestion UI uniquement**.
+ * Ne jamais utiliser pour écrire `projectId` ni pour un rattachement définitif.
+ */
 export function visitSharesSite(
   project: { siteAddress?: string | null; siteCity?: string | null },
   visit: { siteAddress?: string | null },
@@ -143,31 +147,66 @@ export function visitSharesSite(
   return Boolean(projectNo && visitNo && projectNo === visitNo);
 }
 
+/**
+ * Visite de référence — **identifiants explicites uniquement** (P0.1).
+ *
+ * Priorité :
+ * 1. `visit.projectId === projectId`
+ * 2. visite orpheline (`projectId` null) liée via `commercialQuoteId` à un devis du chantier
+ *
+ * Pas de fallback adresse / titre / « dernière visite ».
+ * Une visite orpheline sans lien devis reste orpheline jusqu’à rattachement manuel.
+ */
 export function resolveProjectVisit(input: {
   projectId: string;
+  /** Conservés pour compat signature / suggestions — ignorés pour le rattachement. */
   siteAddress?: string | null;
   siteCity?: string | null;
   title?: string | null;
   quotes: PreparationQuote[];
   visits: PreparationVisit[];
 }): PreparationVisit | null {
-  const quoteIds = new Set(input.quotes.map((q) => q.id));
-  const linked = input.visits.filter(
-    (v) =>
-      v.projectId === input.projectId ||
-      (v.commercialQuoteId != null && quoteIds.has(v.commercialQuoteId)),
-  );
-  const explicit = bestVisit(linked);
-  if (explicit) return explicit;
+  void input.siteAddress;
+  void input.siteCity;
+  void input.title;
 
-  const onSite = input.visits.filter(
+  const quoteById = new Map(input.quotes.map((q) => [q.id, q]));
+  const linked = input.visits.filter((v) => {
+    if (v.projectId === input.projectId) return true;
+    if (v.projectId != null) return false;
+    // Lien devis : non ambigu — le devis doit appartenir à ce chantier.
+    if (!v.commercialQuoteId) return false;
+    const quote = quoteById.get(v.commercialQuoteId);
+    if (!quote) return false;
+    if (quote.projectId != null && quote.projectId !== input.projectId) {
+      return false;
+    }
+    return true;
+  });
+  return bestVisit(linked);
+}
+
+/**
+ * Propositions de visites orphelines pour aide à la sélection humaine.
+ * Ne constitue **pas** un rattachement. Aucune écriture.
+ */
+export function suggestOrphanVisitsForProject(input: {
+  projectId: string;
+  siteAddress?: string | null;
+  siteCity?: string | null;
+  title?: string | null;
+  quotes: PreparationQuote[];
+  visits: PreparationVisit[];
+  limit?: number;
+}): PreparationVisit[] {
+  const limit = input.limit ?? 8;
+  const quoteIds = new Set(input.quotes.map((q) => q.id));
+  const orphans = input.visits.filter(
     (v) =>
       !v.projectId &&
       v.status !== "CANCELLED" &&
-      visitSharesSite(input, v),
+      !(v.commercialQuoteId != null && quoteIds.has(v.commercialQuoteId)),
   );
-  if (onSite.length === 1) return onSite[0]!;
-  if (onSite.length === 0) return null;
 
   const corpus = [
     input.title ?? "",
@@ -177,19 +216,29 @@ export function resolveProjectVisit(input: {
     workTokens(`${input.siteAddress ?? ""} ${input.siteCity ?? ""}`),
   );
   const tokens = workTokens(corpus).filter((t) => !addressWords.has(t));
-  const scored = onSite
+
+  const scored = orphans
     .map((v) => {
+      let score = 0;
+      if (visitSharesSite(input, v)) score += 10;
       const blob = fold(`${v.subject ?? ""} ${v.clientNeed ?? ""}`);
-      const hits = tokens.filter((t) => blob.includes(t)).length;
-      return { v, hits };
+      score += tokens.filter((t) => blob.includes(t)).length;
+      return { v, score };
     })
-    .filter((x) => x.hits > 0)
-    .sort((a, b) => b.hits - a.hits);
-  if (scored.length === 0) return null;
-  if (scored.length > 1 && scored[0]!.hits === scored[1]!.hits) return null;
-  return scored[0]!.v;
+    .filter((x) => x.score > 0)
+    .sort(
+      (a, b) =>
+        b.score - a.score || visitRank(a.v.status) - visitRank(b.v.status),
+    );
+
+  return scored.slice(0, limit).map((x) => x.v);
 }
 
+/**
+ * Devis de référence — références de scope d’abord.
+ * Si aucune référence de lot : un seul devis non annulé du chantier, sinon null
+ * (pas de choix arbitraire du « premier » devis).
+ */
 export function resolveProjectQuote<T extends PreparationQuote>(input: {
   quotes: T[];
   scopes: ScopeLike[];
@@ -201,9 +250,8 @@ export function resolveProjectQuote<T extends PreparationQuote>(input: {
       : undefined;
     if (hit && hit.status !== "CANCELLED") return hit;
   }
-  return (
-    input.quotes.find((q) => q.status !== "CANCELLED") ??
-    input.quotes[0] ??
-    null
-  );
+  const active = input.quotes.filter((q) => q.status !== "CANCELLED");
+  if (active.length === 1) return active[0]!;
+  if (active.length === 0) return input.quotes[0] ?? null;
+  return null;
 }

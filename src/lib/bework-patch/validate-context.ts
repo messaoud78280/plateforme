@@ -1,12 +1,17 @@
 /**
  * Validation contextuelle (lecture seule) — aucune écriture.
  * Compare un patch parsé à un snapshot de contexte / versions fourni.
+ * P0.4 — organisation, chantier, version, cible et opérations autorisées.
  */
 import { err, warn, type BeworkPatchIssue } from "@/lib/bework-patch/errors";
 import type {
   BeworkChatgptContextV1,
   BeworkPatchV1,
 } from "@/lib/bework-patch/types";
+import {
+  assertSameOrganization,
+  assertSameProject,
+} from "@/lib/chantier/project-binding";
 
 export type PatchContextSnapshot = {
   organizationId: string;
@@ -20,13 +25,23 @@ export type PatchContextSnapshot = {
   idCodePairs?: Array<{ id: string; code: string; kind: string }>;
   /** Entités contractuelles (devis ACCEPTED, etc.). */
   protectedEntityIds?: string[];
+  /**
+   * Identifiants connus du périmètre ouvert (lignes, tâches, items…).
+   * Si fourni, toute cible hors liste est refusée.
+   */
+  allowedTargetIds?: string[];
 };
 
 export type ValidatePatchContextResult = {
   ok: boolean;
   errors: BeworkPatchIssue[];
   warnings: BeworkPatchIssue[];
-  code?: "VERSION_CONFLICT" | "DUPLICATE_PATCH" | "PROJECT_MISMATCH" | "INVALID";
+  code?:
+    | "VERSION_CONFLICT"
+    | "DUPLICATE_PATCH"
+    | "PROJECT_MISMATCH"
+    | "ORGANIZATION_MISMATCH"
+    | "INVALID";
 };
 
 /**
@@ -44,25 +59,42 @@ export function validatePatchContext(
   const snapProject = snapshot.projectId?.trim() || null;
   const visitStandalone = patch.origin.section === "VISIT";
   if (visitStandalone) {
-    if (patchProject && snapProject && patchProject !== snapProject) {
+    const projectCheck = assertSameProject({
+      openProjectId: snapProject,
+      candidateProjectId: patchProject,
+      allowBothMissing: true,
+    });
+    if (
+      !projectCheck.ok &&
+      projectCheck.code === "PROJECT_MISMATCH" &&
+      patchProject &&
+      snapProject
+    ) {
       errors.push(
         err(
           "PROJECT_MISMATCH",
           "origin.project_id",
-          `project_id du patch (${patchProject}) ≠ projet ouvert (${snapProject})`,
+          "Cette proposition concerne un autre chantier. Aucune modification n’a été enregistrée.",
         ),
       );
       return { ok: false, errors, warnings, code: "PROJECT_MISMATCH" };
     }
-  } else if (patchProject !== snapProject) {
-    errors.push(
-      err(
-        "PROJECT_MISMATCH",
-        "origin.project_id",
-        `project_id du patch (${patch.origin.project_id}) ≠ projet ouvert (${snapshot.projectId})`,
-      ),
-    );
-    return { ok: false, errors, warnings, code: "PROJECT_MISMATCH" };
+  } else {
+    const projectCheck = assertSameProject({
+      openProjectId: snapProject,
+      candidateProjectId: patchProject,
+      allowBothMissing: false,
+    });
+    if (!projectCheck.ok) {
+      errors.push(
+        err(
+          "PROJECT_MISMATCH",
+          "origin.project_id",
+          projectCheck.message,
+        ),
+      );
+      return { ok: false, errors, warnings, code: "PROJECT_MISMATCH" };
+    }
   }
 
   if (patch.origin.base_version !== snapshot.currentVersion) {
@@ -127,6 +159,47 @@ export function validatePatchContext(
         ),
       );
     }
+
+    const createOps = new Set([
+      "add_line",
+      "add_quote_item",
+      "add_task",
+      "add_measurement",
+      "add_document_section",
+      "add_supply_need",
+      "add_supply_offer",
+      "add_supplier",
+    ]);
+    if (
+      id &&
+      snapshot.allowedTargetIds &&
+      snapshot.allowedTargetIds.length > 0 &&
+      !snapshot.allowedTargetIds.includes(id) &&
+      !createOps.has(op.op)
+    ) {
+      errors.push(
+        err(
+          "INVALID_TARGET",
+          `operations[${i}].target`,
+          "Cette modification vise un élément qui n’appartient pas au chantier ou au document ouvert.",
+        ),
+      );
+    }
+
+    const targetProject = t.project_id?.trim() || null;
+    if (
+      targetProject &&
+      snapProject &&
+      targetProject !== snapProject
+    ) {
+      errors.push(
+        err(
+          "PROJECT_MISMATCH",
+          `operations[${i}].target.project_id`,
+          "Une opération du patch pointe vers un autre chantier. Aucune modification n’a été enregistrée.",
+        ),
+      );
+    }
   }
 
   if (errors.length) {
@@ -141,14 +214,36 @@ export function validatePatchContext(
 export function validatePatchAgainstChatgptContext(
   patch: BeworkPatchV1,
   context: BeworkChatgptContextV1,
+  opts?: { sessionOrganizationId?: string | null },
 ): ValidatePatchContextResult {
   const snapshot: PatchContextSnapshot = {
-    organizationId: "",
+    organizationId: context.organization?.id ?? "",
     projectId: context.project?.id ?? null,
     currentVersion: context.target.version,
   };
   const base = validatePatchContext(patch, snapshot);
   if (!base.ok) return base;
+
+  if (opts?.sessionOrganizationId && context.organization?.id) {
+    const orgCheck = assertSameOrganization({
+      sessionOrgId: opts.sessionOrganizationId,
+      candidateOrgId: context.organization.id,
+    });
+    if (!orgCheck.ok) {
+      return {
+        ok: false,
+        errors: [
+          err(
+            "ORGANIZATION_MISMATCH",
+            "organization.id",
+            orgCheck.message,
+          ),
+        ],
+        warnings: base.warnings,
+        code: "ORGANIZATION_MISMATCH",
+      };
+    }
+  }
 
   if (patch.origin.section !== context.section) {
     return {
@@ -157,7 +252,7 @@ export function validatePatchAgainstChatgptContext(
         err(
           "INVALID_SECTION",
           "origin.section",
-          `La section du patch (${patch.origin.section}) ne correspond pas au contexte exporté (${context.section}).`,
+          "Le bloc collé ne correspond pas à la section ouverte (métré, devis, planning…). Copiez à nouveau le contexte depuis la bonne fiche.",
           {
             expected: context.section,
             received: patch.origin.section,
@@ -175,7 +270,7 @@ export function validatePatchAgainstChatgptContext(
         err(
           "INVALID_TARGET",
           "origin.entity_id",
-          "L’entité d’origine du patch ne correspond pas à la cible du contexte exporté.",
+          "Le document ciblé a changé depuis la copie du contexte. Rechargez la fiche puis recopiez le contexte ChatGPT.",
           {
             expected: context.target.id,
             received: patch.origin.entity_id,
@@ -218,7 +313,7 @@ export function validatePatchAgainstChatgptContext(
         err(
           "OPERATION_NOT_ALLOWED_FOR_SECTION",
           `operations[${i}].op`,
-          `Opération ${op.op} non listée dans le contexte de la section ${context.section}`,
+          `Cette modification (${op.op}) n’est pas autorisée pour la section ouverte.`,
         ),
       );
     }

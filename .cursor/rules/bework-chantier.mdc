@@ -1,0 +1,24 @@
+---
+description: Continuité du dossier chantier BeWork, de la visite à la clôture
+alwaysApply: true
+---
+
+# BeWork | Parcours chantier
+
+Complète la règle `bework-conducteur-travaux.mdc` (terrain / litiges). Pour toute modification touchant aux chantiers, lire `docs/parcours-chantier.md`, `docs/suivi-evolutions-chantier.md` et les tests existants. Préserver les règles suivantes pour tous les corps d’état, les anciens dossiers et toutes les entrées, y compris import et assistant IA.
+
+- Utiliser les identifiants stables de l’organisation, du chantier, du lot et de la version source. Vérifier leurs relations côté serveur à chaque lecture et écriture. Aucun rapprochement automatique par titre, client, adresse, ordre ou date seule.
+- Un nouveau dossier reprend les étapes et les modèles vides. Ne jamais copier les valeurs réelles, dates, pièces, contacts, prix ou identifiants du précédent. Aucun cas spécial pour un client ou métier.
+- Saisir une fois puis transmettre avec provenance. Une visite peut précéder le chantier. Rattacher explicitement le dossier avant toute propagation. Gérer plusieurs visites, versions, lots et avenants. Un filtre de lot conserve le périmètre et indique clairement les totaux globaux.
+- Utiliser une logique métier partagée entre serveur, liste, dossier, agenda, alertes et modules. Séparer phase du chantier, état des pièces, avancement physique et situation financière. Un lien existant ne vaut jamais validation. Afficher la prochaine action avec son motif et l’accès direct au bon enregistrement.
+- Conserver les versions approuvées et les documents émis. Toute évolution amont produit un écart visible sur les dépendances concernées, avec comparaison avant mise à jour explicite. Préserver les corrections manuelles. Rendre les générations répétées et concurrentes sans doublons.
+- Séparer prévision, engagement et réalisation. Ne déclencher ni acceptation, ni commande, ni envoi, ni facturation, ni clôture par simple consultation ou génération de brouillon.
+- Ne jamais corriger silencieusement les incohérences historiques. Produire un diagnostic en lecture seule et une proposition réversible. Ne jamais toucher aux données de production pendant les tests.
+- Pour chaque évolution, ajouter un test de non-régression sur données fictives, dont un deuxième chantier distinct. Exécuter les tests disponibles et indiquer les contrôles non réalisés. Maintenir code, tests, documentation et règle synchronisés.
+
+## Contrôles de continuité
+
+- Distinguer organisation, client, payeur, site d’intervention et responsables. Comparer les sources avant validation, émission ou import. En cas de divergence non justifiée, conserver le brouillon, afficher les valeurs en conflit et demander une résolution avant engagement. Accepter un payeur distinct si justifié. Ne jamais attribuer automatiquement un client ou des photos à partir du titre.
+- Conserver les liens entre postes, rubriques commerciales, tâches et besoins. Contrôler quantités, unités et sommes sur les lignes liées, même après regroupement. Différencier origine hypothétique et hypothèse non levée.
+- Séparer planning actif et versions antérieures. Le suivi opérationnel et les alertes utilisent la bonne révision par référence explicite. Afficher les rappels historiques à part après vérification, préserver les obligations encore ouvertes. Une note libre ne décide jamais de la version.
+- Montrer les validations restantes, l’expiration commerciale, l’acceptation, la couverture achats et le réalisé séparément. Prévoir une comparaison entre conditions textuelles et échéancier. Les modèles et prompts IA ne doivent recevoir que le périmètre vérifié de l’opération active.

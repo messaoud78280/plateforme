@@ -711,8 +711,7 @@ export function routeImportPayload(
     expectedModule !== "ANY" &&
     expectedModule !== "PATCH" &&
     detectedModule !== "ANY" &&
-    detectedModule !== expectedModule &&
-    !(expectedModule === "PATCH" && format === "bework_patch_v1");
+    detectedModule !== expectedModule;
 
   // Patch dans un module sectionnel = OK
   const isCross =

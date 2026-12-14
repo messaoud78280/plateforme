@@ -29,7 +29,8 @@ Objectif : faire de BeWork une plateforme de conduite de travaux pour tous corps
 | **7** | Identité client Option B + suggestions orphelines | **Livrée locale — à valider avant prod** | `docs/phase-7-identite-client-option-b.md` · migration SQL **non appliquée** |
 | **7.1** | Stabilisation TS / Prisma / build + protocole déploiement | **Contrôles locaux OK — NO GO deploy** | `docs/phase-7-1-stabilisation-technique.md` |
 | **7.2** | Commit local + migration isolée PGlite + pré-prod | **Commit local — NO GO prod** | `docs/phase-7-2-preproduction.md` · migration isolée 15/15 |
-| **8+** | Vagues P1–P4 | Bloqué | Après validation 7.2 + backup vérifié + push + migration |
+| **7.3** | Mise en production | **INTERROMPU — NO GO** | `docs/phase-7-3-mise-en-production.md` · backup non prouvable |
+| **8+** | Vagues P1–P4 | Bloqué | Après déblocage 7.3 (backup + migration + push) |
 
 ---
 
@@ -52,6 +53,7 @@ Objectif : faire de BeWork une plateforme de conduite de travaux pour tous corps
 | 2026-12-14 | Phase 7 Option B retenue : `Project.clientExternalOrgId` ; code + tests locaux ; migration préparée non appliquée ; aucun write prod. |
 | 2026-12-14 | Phase 7.1 : tsc PASS (heap 4096), prisma validate/generate PASS, next build PASS local, tests 55/55 ; migration live BLOQUÉE ; **NO GO** deploy. |
 | 2026-12-14 | Phase 7.2 : commit local `b043b9b3` ; migration isolée PGlite 15/15 ; backup Supabase **non vérifié** via MCP ; **aucun** push / deploy / migration prod. |
+| 2026-12-14 | Phase 7.3 **stoppée** : sauvegarde exploitable non confirmable (plan free, pas d’API backup MCP) ; migration/push/Railway **non** exécutés. |
 
 ---
 

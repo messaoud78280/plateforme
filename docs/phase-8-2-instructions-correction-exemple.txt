@@ -1,0 +1,186 @@
+Tu as produit une réponse JSON pour BeWork qui a été refusée à l’import.
+Corrige UNIQUEMENT les éléments invalides. Conserve toutes les prestations, quantités, prix, réserves et données métier déjà valides.
+Ne réécris pas tout le dossier sauf nécessité. Ne change pas les source_prep_line_code corrects.
+══════════════════════════════════════
+MISSION
+══════════════════════════════════════
+Créer un devis depuis le métré
+mission_id : create_quote_from_takeoff
+══════════════════════════════════════
+FORMAT ATTENDU
+══════════════════════════════════════
+format / type : bework_quote_bundle_v1
+══════════════════════════════════════
+ERREURS À CORRIGER
+══════════════════════════════════════
+1. [VALIDATION] sections[0].items[1].quantity
+   Message : Quantité invalide
+══════════════════════════════════════
+IDENTIFIANTS À REPRENDRE
+══════════════════════════════════════
+{
+  "open_project_id": "prj_fixture_vrd_les_pins_8_1",
+  "open_organization_id": "org_fixture_vrd_demo_8_1"
+}
+══════════════════════════════════════
+DONNÉES À PRÉSERVER
+══════════════════════════════════════
+Conserver les lignes, quantités, unités, prix, réserves et warnings métier déjà corrects.
+══════════════════════════════════════
+RÉPONSE PRÉCÉDENTE (filtrée)
+══════════════════════════════════════
+{
+  "format": "bework_quote_bundle_v1",
+  "client": {
+    "civility": null,
+    "firstName": null,
+    "lastName": null,
+    "fullName": null,
+    "company": "SCI Les Pins",
+    "phone": null,
+    "emails": [],
+    "address": {
+      "line1": null,
+      "postalCode": null,
+      "city": null,
+      "country": null
+    },
+    "type": "professionnel"
+  },
+  "site": {
+    "name": "Lotissement Les Pins — VRD",
+    "sameAsClientAddress": false,
+    "address": {
+      "line1": "Chemin des Pins",
+      "postalCode": "31400",
+      "city": "Toulouse",
+      "country": "FR"
+    },
+    "projectType": "VRD",
+    "surfaceValue": null,
+    "surfaceUnit": null,
+    "constraints": null
+  },
+  "quote": {
+    "title": "Devis DRAFT — volontairement invalide",
+    "description": "Exemple Phase 8.2 — quantité invalide sur ASSA-01",
+    "validityDays": null,
+    "pricingStrategy": null,
+    "vatSuggestedRate": null,
+    "vatRequiresConfirmation": true
+  },
+  "sections": [
+    {
+      "title": "Voirie et aménagements",
+      "items": [
+        {
+          "designation": "Terrassement plateforme voirie",
+          "description": "Ligne valide à préserver",
+          "quantity": 850,
+          "unit": "m3",
+          "unit_price_ht": 0,
+          "price_provenance": "UNKNOWN",
+          "source_prep_line_code": "TERR-01"
+        },
+        {
+          "designation": "Assainissement EU — pose tuyaux PVC",
+          "description": "Quantité volontairement invalide pour test correction",
+          "quantity": "cent-quatre-vingts",
+          "unit": "ml",
+          "unit_price_ht": 0,
+          "price_provenance": "UNKNOWN",
+          "source_prep_line_code": "ASSA-01"
+        }
+      ]
+    }
+  ],
+  "clientAdvice": [],
+  "reservations": [],
+  "internalNotes": [],
+  "workStages": [],
+  "warnings": [
+    "Exemple erroné Phase 8.2 — ne pas importer en production."
+  ],
+  "mediaManifest": []
+}
+
+══════════════════════════════════════
+EXEMPLE MINIMAL CONFORME
+══════════════════════════════════════
+{
+  "format": "bework_quote_bundle_v1",
+  "client": {
+    "civility": null,
+    "firstName": null,
+    "lastName": null,
+    "fullName": null,
+    "company": "Client à confirmer",
+    "phone": null,
+    "emails": [],
+    "address": {
+      "line1": null,
+      "postalCode": null,
+      "city": null,
+      "country": null
+    },
+    "type": "professionnel"
+  },
+  "site": {
+    "name": "Chantier",
+    "sameAsClientAddress": false,
+    "address": {
+      "line1": "À confirmer sur pièce marché",
+      "postalCode": null,
+      "city": null,
+      "country": "FR"
+    },
+    "projectType": "VRD",
+    "surfaceValue": null,
+    "surfaceUnit": null,
+    "accessNotes": null,
+    "constraints": null
+  },
+  "quote": {
+    "title": "Devis DRAFT — à valider",
+    "description": "Proposition ChatGPT — non contractuelle tant que non validée dans BeWork.",
+    "validityDays": 30,
+    "pricingStrategy": null,
+    "vatSuggestedRate": null,
+    "vatRequiresConfirmation": true
+  },
+  "sections": [
+    {
+      "title": "Travaux",
+      "items": [
+        {
+          "designation": "Terrassement plateforme",
+          "description": "À confirmer — prix indicatif",
+          "quantity": 100,
+          "unit": "m3",
+          "unit_price_ht": 0,
+          "price_provenance": "AI_PROPOSAL",
+          "source_prep_line_code": "TERR-01"
+        }
+      ]
+    }
+  ],
+  "clientAdvice": [],
+  "reservations": [
+    {
+      "title": "Réserves",
+      "content": "Quantités et prix à valider par le professionnel BeWork.",
+      "visibility": "client"
+    }
+  ],
+  "internalNotes": [],
+  "workStages": [],
+  "warnings": [
+    "Devis DRAFT — simulation avant acceptation client."
+  ],
+  "mediaManifest": []
+}
+
+══════════════════════════════════════
+SORTIE
+══════════════════════════════════════
+Produis UNIQUEMENT un JSON valide au format « bework_quote_bundle_v1 », sans markdown ni prose.

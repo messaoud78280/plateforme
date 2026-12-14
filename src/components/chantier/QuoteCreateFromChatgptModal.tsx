@@ -67,8 +67,19 @@ export function QuoteCreateFromChatgptModal({
       await navigator.clipboard.writeText(data.text);
       setSourcesFingerprint(data.sourcesFingerprint ?? null);
       setResolvedStudyId(data.studyId ?? studyId ?? null);
-      setToast("Contexte CREATE devis copié — discutez prix et choix, puis collez le JSON");
-      window.setTimeout(() => setToast(null), 4000);
+      const auto = data?.autonomy as
+        | { mission_title?: string; size_label?: string; generated_at?: string }
+        | undefined;
+      setToast(
+        auto
+          ? `Contexte autonome copié — ${auto.mission_title ?? "Créer un devis"} · ${auto.size_label ?? ""}${
+              auto.generated_at
+                ? ` · ${new Date(auto.generated_at).toLocaleString("fr-FR")}`
+                : ""
+            }`
+          : "Contexte CREATE devis copié — discutez prix et choix, puis collez le JSON",
+      );
+      window.setTimeout(() => setToast(null), 5500);
       setStep("json");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Copie impossible");

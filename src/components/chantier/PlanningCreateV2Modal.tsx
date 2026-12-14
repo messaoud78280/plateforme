@@ -143,8 +143,19 @@ export function PlanningCreateV2Modal({
         });
         return { ...next, step: next.step === "context" ? "json" : next.step };
       });
-      setToast("Contexte Planning V2 copié — collez ensuite le JSON bework_schedule_ai_v2");
-      window.setTimeout(() => setToast(null), 4000);
+      const auto = data?.autonomy as
+        | { mission_title?: string; size_label?: string; generated_at?: string }
+        | undefined;
+      setToast(
+        auto
+          ? `Contexte autonome copié — ${auto.mission_title ?? "Planning V2"} · ${auto.size_label ?? ""}${
+              auto.generated_at
+                ? ` · ${new Date(auto.generated_at).toLocaleString("fr-FR")}`
+                : ""
+            }`
+          : "Contexte Planning V2 copié — collez ensuite le JSON bework_schedule_ai_v2",
+      );
+      window.setTimeout(() => setToast(null), 5500);
     } catch (e) {
       showError(null, null, e instanceof Error ? e.message : "Copie impossible");
     } finally {

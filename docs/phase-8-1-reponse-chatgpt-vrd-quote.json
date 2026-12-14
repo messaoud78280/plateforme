@@ -1,0 +1,120 @@
+{
+  "format": "bework_quote_bundle_v1",
+  "client": {
+    "civility": null,
+    "firstName": null,
+    "lastName": null,
+    "fullName": null,
+    "company": "SCI Les Pins",
+    "phone": null,
+    "emails": [],
+    "address": {
+      "line1": null,
+      "postalCode": null,
+      "city": null,
+      "country": null
+    },
+    "type": "professionnel"
+  },
+  "site": {
+    "name": "Lotissement Les Pins — VRD",
+    "sameAsClientAddress": false,
+    "address": {
+      "line1": "Chemin des Pins",
+      "postalCode": "31400",
+      "city": "Toulouse",
+      "country": "FR"
+    },
+    "projectType": "VRD",
+    "surfaceValue": null,
+    "surfaceUnit": null,
+    "accessNotes": "Accès camion possible.",
+    "constraints": "Coactivité avec les autres lots."
+  },
+  "quote": {
+    "title": "Lotissement Les Pins — VRD — Lot principal L1 — DRAFT",
+    "description": "Brouillon issu du métré version 3. Prix unitaires à confirmer. Ce document ne peut pas être envoyé en l’état.",
+    "validityDays": null,
+    "pricingStrategy": null,
+    "vatSuggestedRate": null,
+    "vatRequiresConfirmation": true
+  },
+  "sections": [
+    {
+      "title": "Voirie et aménagements",
+      "items": [
+        {
+          "designation": "Terrassement plateforme voirie",
+          "description": "Déblai / remblai plateforme — lit de pose inclus selon étude de sol à confirmer. Prix unitaire HT : À confirmer.",
+          "quantity": 850,
+          "unit": "m3",
+          "unit_price_ht": 0,
+          "price_provenance": "UNKNOWN",
+          "source_prep_line_code": "TERR-01"
+        },
+        {
+          "designation": "Fourniture et pose bordures T2",
+          "description": "Bordures béton type T2, joints, calage. Prix unitaire HT : À confirmer.",
+          "quantity": 420,
+          "unit": "ml",
+          "unit_price_ht": 0,
+          "price_provenance": "UNKNOWN",
+          "source_prep_line_code": "BORD-01"
+        },
+        {
+          "designation": "Couche de forme grave non traitée 0/31,5",
+          "description": "Fourniture et mise en œuvre GNT, compactage. Prix unitaire HT : À confirmer.",
+          "quantity": 320,
+          "unit": "t",
+          "unit_price_ht": 0,
+          "price_provenance": "UNKNOWN",
+          "source_prep_line_code": "FORM-01"
+        },
+        {
+          "designation": "Pavage béton — pose sur lit de sable",
+          "description": "Pavés béton 15×15, joints, découpes. Prix unitaire HT : À confirmer.",
+          "quantity": 95,
+          "unit": "m2",
+          "unit_price_ht": 0,
+          "price_provenance": "UNKNOWN",
+          "source_prep_line_code": "PAV-01"
+        }
+      ]
+    },
+    {
+      "title": "Assainissement des eaux usées",
+      "items": [
+        {
+          "designation": "Assainissement EU — pose tuyaux PVC",
+          "description": "Tranchée, lit de pose, PVC, remblai, essais — diamètres selon plan. Quantité calculée à vérifier. Diamètre à confirmer sur plan d’exécution. Prix unitaire HT : À confirmer.",
+          "quantity": 180,
+          "unit": "ml",
+          "unit_price_ht": 0,
+          "price_provenance": "UNKNOWN",
+          "source_prep_line_code": "ASSA-01"
+        }
+      ]
+    }
+  ],
+  "clientAdvice": [],
+  "reservations": [
+    {
+      "title": "Terrassement",
+      "content": "Confirmer l’étude de sol G2 avant terrassement et vérifier l’inclusion du lit de pose.",
+      "visibility": "client"
+    },
+    {
+      "title": "Réseau EU",
+      "content": "Les 180 ml sont calculés et restent à valider. Confirmer les diamètres sur le plan d’exécution.",
+      "visibility": "client"
+    }
+  ],
+  "internalNotes": [],
+  "workStages": [],
+  "warnings": [
+    "DRAFT — Les cinq prix unitaires à zéro indiquent des prix manquants. Aucun chiffrage financier validé.",
+    "TVA et durée de validité à confirmer avant émission.",
+    "ASSA-01 : quantité calculée, non validée."
+  ],
+  "mediaManifest": []
+}

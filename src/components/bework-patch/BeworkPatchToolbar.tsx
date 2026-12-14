@@ -1,10 +1,15 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import type { BeworkPatchSection } from "@/lib/bework-patch/types";
 import type { SectionPatchCapability } from "@/lib/bework-patch/capability";
 import { BeworkPatchModal } from "@/components/bework-patch/BeworkPatchModal";
 import { sectionMetierLabel } from "@/lib/bework-patch/ui-messages";
+import {
+  chatgptHubHref,
+} from "@/lib/chatgpt-hub";
+import { missionIdForPatchSection } from "@/lib/bework-context/autonomy/missions";
 
 type ContextPurpose = "modify" | "enrich_tech_sheets" | "analyze_product_url";
 
@@ -60,6 +65,7 @@ export function BeworkPatchToolbar({
   focusRequirementId = null,
   productUrl = null,
 }: Props) {
+  const router = useRouter();
   const [toast, setToast] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState<"chatgpt" | "json">("chatgpt");
@@ -98,14 +104,39 @@ export function BeworkPatchToolbar({
       await navigator.clipboard.writeText(data.text);
       setContextCopied(true);
       setContextPurpose(purpose === "analyze_product_url" ? "modify" : purpose);
-      setToast(
+      const auto = data?.autonomy as
+        | {
+            mission_title?: string;
+            generated_at?: string;
+            size_label?: string;
+            project_id?: string | null;
+            warnings?: string[];
+          }
+        | undefined;
+      const baseToast =
         purpose === "enrich_tech_sheets"
           ? "Contexte d’enrichissement copié"
           : purpose === "analyze_product_url"
             ? "Contexte d’analyse URL copié"
-            : "Contexte copié",
-      );
-      window.setTimeout(() => setToast(null), 3500);
+            : "Contexte autonome copié";
+      const detail = auto
+        ? [
+            auto.mission_title,
+            auto.project_id ? `chantier ${auto.project_id.slice(0, 8)}…` : null,
+            auto.generated_at
+              ? new Date(auto.generated_at).toLocaleString("fr-FR")
+              : null,
+            auto.size_label,
+          ]
+            .filter(Boolean)
+            .join(" · ")
+        : null;
+      const warn =
+        Array.isArray(auto?.warnings) && auto.warnings.length
+          ? ` — ${auto.warnings[0]}`
+          : "";
+      setToast(detail ? `${baseToast} — ${detail}${warn}` : baseToast);
+      window.setTimeout(() => setToast(null), 5500);
       return true;
     } catch (e) {
       setToast(e instanceof Error ? e.message : "Copie impossible");
@@ -118,6 +149,18 @@ export function BeworkPatchToolbar({
 
   function openChatgpt() {
     if (blocked) return;
+    if (projectId) {
+      const mission = missionIdForPatchSection(section);
+      router.push(
+        chatgptHubHref(projectId, {
+          mission,
+          entityId,
+          section,
+          step: "prepare",
+        }),
+      );
+      return;
+    }
     setContextPurpose("modify");
     setModalMode("chatgpt");
     setModalOpen(true);

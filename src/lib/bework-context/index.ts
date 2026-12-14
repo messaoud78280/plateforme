@@ -95,3 +95,20 @@ export {
   type BeworkScheduleBundleV1,
   type PlanningCreatePreviewResult,
 } from "./adapt-planning-create";
+
+/** Phase 8.1 — contexte ChatGPT autonome */
+export {
+  buildAutonomousClipboard,
+  buildAutonomousClipboardForPatchSection,
+  BEWORK_MISSIONS,
+  BEWORK_MISSION_IDS,
+  getMission,
+  missionIdForPatchSection,
+  isBeworkMissionId,
+  BEWORK_PERMANENT_RULES_VERSION,
+  buildPermanentRulesBlock,
+  parseDetailLevel,
+  type BeworkMissionId,
+  type AutonomyMeta,
+  type AutonomousClipboardResult,
+} from "./autonomy";

@@ -880,13 +880,30 @@ export function SiteVisitSimpleClient({
             entityLabel={visit.siteName || visit.clientName}
             primaryActionLabel="✨ Modifier avec ChatGPT"
           />
-          <button
-            type="button"
-            onClick={() => setPrepareTakeoffOpen(true)}
-            className="inline-flex h-10 items-center rounded-xl border border-[#1e3a5f]/20 bg-white px-3.5 text-[13px] font-semibold text-[#1e3a5f] hover:bg-[#1e3a5f]/5"
-          >
-            Préparer le métré avec ChatGPT
-          </button>
+          {visit.projectId ? (
+            <a
+              href={`/dashboard/projets/${visit.projectId}/chatgpt?mission=create_takeoff_from_visit&visitId=${encodeURIComponent(visit.id)}&step=prepare`}
+              className="inline-flex h-10 items-center rounded-xl border border-[#1e3a5f]/20 bg-white px-3.5 text-[13px] font-semibold text-[#1e3a5f] hover:bg-[#1e3a5f]/5"
+            >
+              Préparer le métré avec ChatGPT
+            </a>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setPrepareTakeoffOpen(true)}
+              className="inline-flex h-10 items-center rounded-xl border border-[#1e3a5f]/20 bg-white px-3.5 text-[13px] font-semibold text-[#1e3a5f] hover:bg-[#1e3a5f]/5"
+            >
+              Préparer le métré avec ChatGPT
+            </button>
+          )}
+          {visit.projectId ? (
+            <a
+              href={`/dashboard/projets/${visit.projectId}/chatgpt?mission=fill_visit&visitId=${encodeURIComponent(visit.id)}&entityId=${encodeURIComponent(visit.id)}&section=VISIT&step=prepare`}
+              className="inline-flex h-10 items-center rounded-xl bg-[#1e3a5f] px-3.5 text-[13px] font-semibold text-white hover:bg-[#152a45]"
+            >
+              Compléter la visite (espace ChatGPT)
+            </a>
+          ) : null}
         </div>
       </header>
 

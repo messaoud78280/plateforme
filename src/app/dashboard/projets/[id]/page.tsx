@@ -818,6 +818,16 @@ export default async function ProjetDetailPage({
             : null
         }
         agendaHref={`/dashboard/agenda?projectId=${encodeURIComponent(id)}`}
+        chatgptSlot={
+          !isExternalViewer ? (
+            <a
+              href={`/dashboard/projets/${id}/chatgpt`}
+              className="bw-psig__btn bw-psig__btn--primary"
+            >
+              Travailler avec ChatGPT
+            </a>
+          ) : null
+        }
         identitySlot={
           !isExternalViewer ? <ProjectIdentityPanel projectId={id} /> : null
         }

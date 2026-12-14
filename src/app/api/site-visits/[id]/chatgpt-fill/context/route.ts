@@ -9,13 +9,16 @@ import {
   canAccessSiteVisits,
   resolveSiteVisitsOrgId,
 } from "@/lib/site-visits/access";
-import { buildVisitCreateContext } from "@/lib/bework-context/adapt-visit-create";
+import {
+  buildAutonomousClipboard,
+  parseDetailLevel,
+} from "@/lib/bework-context/autonomy";
 
 export const dynamic = "force-dynamic";
 
 type Ctx = { params: Promise<{ id: string }> };
 
-export async function POST(_req: Request, ctx: Ctx) {
+export async function POST(req: Request, ctx: Ctx) {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
     return NextResponse.json({ error: "Non authentifié" }, { status: 401 });
@@ -28,24 +31,30 @@ export async function POST(_req: Request, ctx: Ctx) {
     return NextResponse.json({ error: "Organisation introuvable" }, { status: 404 });
   }
   const { id: visitId } = await ctx.params;
-  try {
-    const context = await buildVisitCreateContext({ orgId, visitId });
-    const text = JSON.stringify(context, null, 2);
-    return NextResponse.json({
-      ok: true,
-      text,
-      context,
-      sourcesFingerprint: context.sources_fingerprint,
-    });
-  } catch (e) {
-    const err = e as { message?: string; code?: string; status?: number };
+  const body = (await req.json().catch(() => ({}))) as { detailLevel?: string };
+  const built = await buildAutonomousClipboard({
+    missionId: "fill_visit",
+    orgId,
+    visitId,
+    entityId: visitId,
+    detailLevel: parseDetailLevel(body.detailLevel),
+  });
+  if (!built.ok) {
     return NextResponse.json(
       {
         ok: false,
-        error: err.message ?? "Contexte indisponible",
-        code: err.code ?? "CONTEXT_ERROR",
+        error: built.error,
+        code: built.code,
       },
-      { status: err.status ?? 500 },
+      { status: built.status },
     );
   }
+  return NextResponse.json({
+    ok: true,
+    text: built.text,
+    context: built.context,
+    sourcesFingerprint:
+      (built.context.sources_fingerprint as string | undefined) ?? null,
+    autonomy: built.meta,
+  });
 }

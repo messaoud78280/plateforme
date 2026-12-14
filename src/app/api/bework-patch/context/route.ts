@@ -1,15 +1,17 @@
 import { NextResponse } from "next/server";
 import { requirePrepApiContext, prepErrorResponse } from "@/lib/preparation/access";
-import { buildUniversalPatchContext } from "@/lib/bework-patch/build-context";
-import { contextToClipboardText } from "@/lib/bework-patch/context";
 import { BEWORK_PATCH_SECTIONS, type BeworkPatchSection } from "@/lib/bework-patch/types";
 import { getSectionCapability } from "@/lib/bework-patch/capability";
+import {
+  buildAutonomousClipboardForPatchSection,
+  parseDetailLevel,
+} from "@/lib/bework-context/autonomy";
 
 export const dynamic = "force-dynamic";
 
 /**
- * POST { section, projectId, entityId }
- * → bework_chatgpt_context_v1 + text clipboard
+ * POST { section, projectId, entityId, purpose?, detailLevel? }
+ * → bework_chatgpt_context_v1 autonome + text clipboard (Phase 8.1)
  */
 export async function POST(req: Request) {
   const guard = await requirePrepApiContext();
@@ -23,6 +25,7 @@ export async function POST(req: Request) {
       purpose?: string;
       focusRequirementId?: string;
       productUrl?: string;
+      detailLevel?: string;
     } | null;
 
     const section = body?.section?.trim() as BeworkPatchSection | undefined;
@@ -37,6 +40,7 @@ export async function POST(req: Request) {
           : "modify";
     const focusRequirementId = body?.focusRequirementId?.trim() || null;
     const productUrl = body?.productUrl?.trim() || null;
+    const detailLevel = parseDetailLevel(body?.detailLevel);
     const visitStandalone = section === "VISIT";
 
     if (
@@ -55,7 +59,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const context = await buildUniversalPatchContext({
+    const built = await buildAutonomousClipboardForPatchSection({
       orgId: guard.ctx.orgId,
       section,
       projectId,
@@ -63,27 +67,30 @@ export async function POST(req: Request) {
       purpose,
       focusRequirementId,
       productUrl,
+      detailLevel,
     });
-    if (!context) {
+
+    if (!built.ok) {
       return NextResponse.json(
         {
           error:
-            section === "FOLLOW_UP"
+            section === "FOLLOW_UP" && built.code === "CONTEXT_NOT_FOUND"
               ? "Aucune fiche de suivi applicable n’est liée à ce planning. Le pipeline ne propose pas d’opération non prise en charge au commit."
-              : "Contexte introuvable (projet / entité / organisation)",
+              : built.error,
           code:
-            section === "FOLLOW_UP"
+            section === "FOLLOW_UP" && built.code === "CONTEXT_NOT_FOUND"
               ? "PATCH_TARGET_NOT_COMMITTABLE"
-              : "CONTEXT_NOT_FOUND",
+              : built.code,
         },
-        { status: 404 },
+        { status: built.status },
       );
     }
 
     return NextResponse.json({
-      context,
-      text: contextToClipboardText(context),
+      context: built.context,
+      text: built.text,
       capability: getSectionCapability(section),
+      autonomy: built.meta,
     });
   } catch (e) {
     return prepErrorResponse(e);

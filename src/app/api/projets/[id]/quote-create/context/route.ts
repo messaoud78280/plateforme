@@ -7,7 +7,10 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { canAccessChantierProject } from "@/lib/chantier-dossier/access";
 import { prisma } from "@/lib/prisma";
-import { buildQuoteCreateContext } from "@/lib/bework-context/adapt-quote-create";
+import {
+  buildAutonomousClipboard,
+  parseDetailLevel,
+} from "@/lib/bework-context/autonomy";
 
 export const dynamic = "force-dynamic";
 
@@ -31,36 +34,36 @@ export async function POST(req: Request, ctx: Ctx) {
     return NextResponse.json({ error: "Chantier introuvable" }, { status: 404 });
   }
 
-  const body = (await req.json().catch(() => ({}))) as { studyId?: string };
-  try {
-    const context = await buildQuoteCreateContext({
-      orgId: project.organizationId,
-      projectId,
-      studyId: typeof body.studyId === "string" ? body.studyId : null,
-    });
-    const text = JSON.stringify(context, null, 2);
-    return NextResponse.json({
-      ok: true,
-      text,
-      context,
-      sourcesFingerprint: context.sources_fingerprint,
-      studyId: context.takeoff.study_id,
-    });
-  } catch (e) {
-    const err = e as {
-      message?: string;
-      code?: string;
-      status?: number;
-      quoteId?: string;
-    };
+  const body = (await req.json().catch(() => ({}))) as {
+    studyId?: string;
+    detailLevel?: string;
+  };
+  const built = await buildAutonomousClipboard({
+    missionId: "create_quote_from_takeoff",
+    orgId: project.organizationId,
+    projectId,
+    studyId: typeof body.studyId === "string" ? body.studyId : null,
+    detailLevel: parseDetailLevel(body.detailLevel),
+  });
+  if (!built.ok) {
     return NextResponse.json(
       {
         ok: false,
-        error: err.message ?? "Contexte indisponible",
-        code: err.code ?? "CONTEXT_ERROR",
-        quoteId: err.quoteId,
+        error: built.error,
+        code: built.code,
+        quoteId: built.extra?.quoteId,
       },
-      { status: err.status ?? 500 },
+      { status: built.status },
     );
   }
+  const takeoff = built.context.takeoff as { study_id?: string } | undefined;
+  return NextResponse.json({
+    ok: true,
+    text: built.text,
+    context: built.context,
+    sourcesFingerprint:
+      (built.context.sources_fingerprint as string | undefined) ?? null,
+    studyId: takeoff?.study_id ?? null,
+    autonomy: built.meta,
+  });
 }

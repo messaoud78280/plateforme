@@ -27,6 +27,8 @@ export type ProjectSignatureProps = {
   agendaHref: string;
   /** Accès « Identité du chantier » (panneau latéral). */
   identitySlot?: ReactNode;
+  /** Accès « Travailler avec ChatGPT » (hub Phase 8.3). */
+  chatgptSlot?: ReactNode;
   overflowSlot: ReactNode;
   className?: string;
 };
@@ -47,6 +49,7 @@ export function ProjectSignature({
   teamHref,
   agendaHref,
   identitySlot,
+  chatgptSlot,
   overflowSlot,
   className,
 }: ProjectSignatureProps) {
@@ -134,6 +137,7 @@ export function ProjectSignature({
           <Link href={agendaHref} className="bw-psig__btn">
             Agenda
           </Link>
+          {chatgptSlot}
           {identitySlot}
           <div className="bw-psig__overflow">{overflowSlot}</div>
         </div>

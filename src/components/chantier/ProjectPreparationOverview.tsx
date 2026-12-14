@@ -476,21 +476,21 @@ export function ProjectPreparationOverview({
       return;
     }
     if (step.primaryAction === "prepare_takeoff_chatgpt") {
-      setTakeoffCreateOpen(true);
+      router.push(
+        `/dashboard/projets/${workspace.projectId}/chatgpt?mission=create_takeoff_from_visit&step=prepare`,
+      );
       return;
     }
     if (step.primaryAction === "prepare_quote_chatgpt") {
-      setQuoteCreateOpen(true);
+      router.push(
+        `/dashboard/projets/${workspace.projectId}/chatgpt?mission=create_quote_from_takeoff&step=prepare`,
+      );
       return;
     }
     if (step.primaryAction === "prepare_planning_chatgpt") {
-      // Flag ON → parcours réel ROCKMAN / « Lancer » ouvre V2 (bework_schedule_ai_v2).
-      // Legacy reste accessible via le bouton secondaire « Flux legacy ».
-      if (planningV2Enabled) {
-        setPlanningV2Open(true);
-      } else {
-        setPlanningCreateOpen(true);
-      }
+      router.push(
+        `/dashboard/projets/${workspace.projectId}/chatgpt?mission=create_planning_v2&step=prepare`,
+      );
       return;
     }
     if (step.primaryAction === "create_global_prep") {
@@ -747,6 +747,20 @@ export function ProjectPreparationOverview({
             </div>
           ) : null}
         </div>
+      </div>
+
+      {/* Accès hub ChatGPT — même espace que le bouton signature chantier */}
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[12.5px] text-slate-500">
+          Visite, métré, devis, planning et appro : un seul espace de travail
+          ChatGPT.
+        </p>
+        <Link
+          href={`/dashboard/projets/${workspace.projectId}/chatgpt`}
+          className="inline-flex items-center rounded-lg bg-[#1e3a5f] px-3 py-1.5 text-[12.5px] font-semibold text-white hover:bg-[#152a45]"
+        >
+          Travailler avec ChatGPT
+        </Link>
       </div>
 
       {/* Navigation transversale dossier — variante FULL */}

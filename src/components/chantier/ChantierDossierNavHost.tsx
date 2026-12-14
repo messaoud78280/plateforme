@@ -9,7 +9,7 @@ import type {
   DossierNavStepId,
   DossierNavVariant,
 } from "@/lib/chantier/dossier-nav";
-import { chatgptHubHref } from "@/lib/chatgpt-hub";
+import { chatgptHubHref } from "@/lib/chatgpt-hub/mission-ui";
 
 type Props = {
   projectId: string;

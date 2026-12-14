@@ -6,9 +6,7 @@ import type { BeworkPatchSection } from "@/lib/bework-patch/types";
 import type { SectionPatchCapability } from "@/lib/bework-patch/capability";
 import { BeworkPatchModal } from "@/components/bework-patch/BeworkPatchModal";
 import { sectionMetierLabel } from "@/lib/bework-patch/ui-messages";
-import {
-  chatgptHubHref,
-} from "@/lib/chatgpt-hub";
+import { chatgptHubHref } from "@/lib/chatgpt-hub/mission-ui";
 import { missionIdForPatchSection } from "@/lib/bework-context/autonomy/missions";
 
 type ContextPurpose = "modify" | "enrich_tech_sheets" | "analyze_product_url";

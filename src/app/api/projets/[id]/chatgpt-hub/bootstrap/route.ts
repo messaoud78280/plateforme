@@ -7,7 +7,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { canAccessChantierProject } from "@/lib/chantier-dossier/access";
 import { prisma } from "@/lib/prisma";
-import { loadChatgptHubSnapshot } from "@/lib/chatgpt-hub";
+import { loadChatgptHubSnapshot } from "@/lib/chatgpt-hub/load-hub-snapshot";
 
 export const dynamic = "force-dynamic";
 

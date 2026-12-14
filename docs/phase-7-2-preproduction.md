@@ -11,8 +11,9 @@
 | Élément | Valeur |
 |---|---|
 | Branche | `main` |
-| SHA | `b043b9b3a661c88b8500ddb58e727dac7e79d154` |
-| Message | Phase 6–7.2 : identité client Option B, migration isolée, stabilisation TS |
+| SHA fonctionnel | `b043b9b3a661c88b8500ddb58e727dac7e79d154` |
+| SHA HEAD (docs SHA) | `bf10d65b` (message docs Phase 7.2) |
+| Message principal | Phase 6–7.2 : identité client Option B, migration isolée, stabilisation TS |
 
 ### Inclus
 

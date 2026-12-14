@@ -11,7 +11,7 @@
 | Élément | Valeur |
 |---|---|
 | Branche | `main` |
-| SHA | *(renseigné après `git commit`)* |
+| SHA | `b043b9b3a661c88b8500ddb58e727dac7e79d154` |
 | Message | Phase 6–7.2 : identité client Option B, migration isolée, stabilisation TS |
 
 ### Inclus
@@ -147,5 +147,5 @@ Couverture : application migration · pas de backfill · `clientId` intact · sn
 À renseigner immédiatement après le commit :
 
 ```
-COMMIT_SHA=<à compléter>
+COMMIT_SHA=b043b9b3a661c88b8500ddb58e727dac7e79d154
 ```

@@ -51,6 +51,7 @@ Objectif : faire de BeWork une plateforme de conduite de travaux pour tous corps
 | 2026-12-14 | Phase 5 **non** déclarée validée fonctionnellement — protocole de recette publié, exécution UI à charge client. |
 | 2026-12-14 | Phase 7 Option B retenue : `Project.clientExternalOrgId` ; code + tests locaux ; migration préparée non appliquée ; aucun write prod. |
 | 2026-12-14 | Phase 7.1 : tsc PASS (heap 4096), prisma validate/generate PASS, next build PASS local, tests 55/55 ; migration live BLOQUÉE ; **NO GO** deploy. |
+| 2026-12-14 | Phase 7.2 : commit local `b043b9b3` ; migration isolée PGlite 15/15 ; backup Supabase **non vérifié** via MCP ; **aucun** push / deploy / migration prod. |
 
 ---
 

@@ -24,10 +24,12 @@ Objectif : faire de BeWork une plateforme de conduite de travaux pour tous corps
 | **2** | Audit technique architecture + docs (architecture / audit / plan) | **Validée** | 13 déc. 2026 |
 | **3** | Cartographie 31 étapes + inventaire + identité + propagation | **Validée** | 13 déc. 2026 — SQL live reporté |
 | **4** | Corrections code P0.1 + P0.4 (intégrité IDs / patches) | **Validée** (sous réserve contrôles) | `docs/phase-4-integrite-chantier.md` |
-| **5** | Identité chantier P0.2 + finalisation P0 + diag PG | **Livrée locale — à valider** | `docs/phase-5-identite-chantier.md` |
-| **6** | Inventaire SQL P0.3 (quand DB accessible) | Bloquée | Auth pooler invalide |
-| **7** | Rapport + Mermaid + plan P0→P4 | **Livré (Phase 2)** | docs architecture / audit / plan |
-| **8+** | Vagues P1–P4 | Bloqué | Après validation Phase 4 |
+| **5** | Identité chantier P0.2 + finalisation P0 + diag PG | **Livrée sur `main` (`b2180493`) — recette UI à faire** | `docs/phase-5-identite-chantier.md` · protocole `docs/phase-5-recette-fonctionnelle.md` |
+| **6** | Inventaire SQL P0.3 (MCP readonly) | **Inventaire livré — pas de mutation** | `docs/phase-6-inventaire-integrite-p0-3.md` + plan rattachement + architecture identité |
+| **7** | Identité client Option B + suggestions orphelines | **Livrée locale — à valider avant prod** | `docs/phase-7-identite-client-option-b.md` · migration SQL **non appliquée** |
+| **7.1** | Stabilisation TS / Prisma / build + protocole déploiement | **Contrôles locaux OK — NO GO deploy** | `docs/phase-7-1-stabilisation-technique.md` |
+| **7.2** | Commit local + migration isolée PGlite + pré-prod | **Commit local — NO GO prod** | `docs/phase-7-2-preproduction.md` · migration isolée 15/15 |
+| **8+** | Vagues P1–P4 | Bloqué | Après validation 7.2 + backup vérifié + push + migration |
 
 ---
 
@@ -44,6 +46,11 @@ Objectif : faire de BeWork une plateforme de conduite de travaux pour tous corps
 | 2026-12-13 | Base Postgres injoignable durant Phase 2 (timeout pooler) — inventaire SQL MOREL reporté. |
 | 2026-12-13 | Phase 2 validée par le client. |
 | 2026-12-13 | Phase 3 : auth pooler invalide — inventaire SQL non exécuté ; pas de contournement sécurité. |
+| 2026-12-14 | Audit global après Phase 5 validé par le client comme base de reprise ; plan P0→P4 conservé. |
+| 2026-12-14 | Vague 0 + Phase 6 P0.3 : inventaire SQL via Supabase MCP (Prisma local toujours AUTH_FAILED) ; aucun write/migration/deploy/commit. |
+| 2026-12-14 | Phase 5 **non** déclarée validée fonctionnellement — protocole de recette publié, exécution UI à charge client. |
+| 2026-12-14 | Phase 7 Option B retenue : `Project.clientExternalOrgId` ; code + tests locaux ; migration préparée non appliquée ; aucun write prod. |
+| 2026-12-14 | Phase 7.1 : tsc PASS (heap 4096), prisma validate/generate PASS, next build PASS local, tests 55/55 ; migration live BLOQUÉE ; **NO GO** deploy. |
 
 ---
 
@@ -100,7 +107,36 @@ Objectif : faire de BeWork une plateforme de conduite de travaux pour tous corps
 - Doc : `docs/phase-5-identite-chantier.md`.
 - Aucune écriture prod, pas de Prisma/migration, pas de push/deploy.
 
-**En attente de validation client** avant la phase suivante.
+**En attente de validation fonctionnelle client** (recette UI) — code déjà sur `origin/main`.
+
+### 2026-12-14 — Audit global + Vague 0 + Phase 6 (P0.3)
+
+- Relu / validé côté client : `docs/audit-global-bework-apres-phase-5.md`.
+- Vague 0 : diagnostic Postgres (conflit `.env` / `.env.local` sur `DATABASE_URL` ; AUTH_FAILED persistant) ; déploiement Git = `b2180493` ; Railway **non observable**.
+- Phase 6 P0.3 via MCP : inventaire relations + orphelins 8 visites / 7 devis ; plan de rattachement classes A–E ; architecture identité client (INTERNAL systémique).
+- Créé :
+  - `docs/phase-6-inventaire-integrite-p0-3.md`
+  - `docs/phase-6-plan-rattachement-historique.md`
+  - `docs/phase-6-architecture-identite-client.md`
+  - `docs/phase-5-recette-fonctionnelle.md`
+- **Aucune** écriture prod, migration, rattachement auto, rotation secrets, deploy, commit, push, ni modif applicative.
+- Phase 5 : **toujours non validée fonctionnellement** tant que la recette UI n’est pas exécutée.
+
+### 2026-12-14 — Phase 7 (Option B identité client)
+
+- Diagnostic anomalies MOREL (identité URBAN vs alerte manquante, suggestions croisées, fiche suivi mal intitulée sur bon `projectId`).
+- Schéma + migration SQL préparés (`clientExternalOrgId`) — **non appliqués**.
+- Source commune `resolveCommercialClient` ; scoring orphelins renforcé ; UI liaison client ; tests 15 + non-régression 34.
+- Doc : `docs/phase-7-identite-client-option-b.md`.
+- **Aucune** écriture prod, backfill, commit, push, déploiement.
+
+### 2026-12-14 — Phase 7.1 (stabilisation technique)
+
+- Cause OOM `tsc` : heap défaut ≈ 2,2 Go + Mac 8 Go sous pression ; corrigé avec heap 4096 + `include` recentré `src/**`.
+- `prisma validate` / `generate` PASS ; build Next local PASS (≈ 230 s, heap 4096).
+- Tests 15+19+21 PASS ; migration SQL non testée (DB injoignable).
+- Doc : `docs/phase-7-1-stabilisation-technique.md` — **NO GO** déploiement.
+- Aucun commit / push / migration partagée / prod.
 
 ---
 

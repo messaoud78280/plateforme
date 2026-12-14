@@ -1,11 +1,13 @@
 /**
- * Diagnostic de cohérence identité chantier — lecture seule (Phase 5).
+ * Diagnostic de cohérence identité chantier — lecture seule (Phase 5 / 7).
  * Ne corrige rien. Classe INFORMATION / À COMPLÉTER / À VÉRIFIER / BLOQUANT.
  */
 import type {
   IdentityCoherenceIssue,
   IdentityCoherenceSeverity,
 } from "@/lib/chantier/project-identity";
+import { CLIENT_A_RENSEIGNER } from "@/lib/chantier/commercial-client";
+import { detectBuildingTypology } from "@/lib/chantier/orphan-visit-matching";
 
 function norm(s: string | null | undefined): string {
   return (s ?? "")
@@ -49,10 +51,13 @@ export type CoherenceDiagnosticInput = {
   ambiguousQuotes: boolean;
   followUp: {
     id: string;
+    title?: string | null;
     prepSchedulePlanId: string | null;
     clientName: string | null;
   } | null;
   followUpPlanIsCurrent: boolean | null;
+  /** Titre / objet du chantier pour détecter une fiche de suivi hors sujet. */
+  projectTitle?: string | null;
   studyVersion: number | null;
   planStudyVersionAtGeneration: number | null;
 };
@@ -68,13 +73,14 @@ export function diagnoseProjectIdentityCoherence(
         id: "client-missing",
         severity: "A_COMPLETER",
         code: "CLIENT_MISSING",
-        title: "Client non renseigné",
+        title: CLIENT_A_RENSEIGNER,
         explanation:
-          "Aucun client de référence n’est clairement identifié sur ce chantier.",
+          "Aucun client commercial n’est explicitement lié à ce chantier (Project.clientExternalOrgId). L’entreprise utilisatrice, le créateur ou le compte portail ne remplacent pas le client.",
         field: "client",
         sources: [{ label: "Chantier", value: null }],
         consequence: "Les devis et relances risquent d’être adressés au mauvais destinataire.",
-        resolutionAction: "Renseigner le client ou l’organisation cliente dans l’identité du chantier.",
+        resolutionAction:
+          "Lier un client commercial existant (ExternalOrganization) ou en créer un, puis confirmer le rattachement.",
         blocksAction: "quote_send",
       }),
     );
@@ -359,6 +365,41 @@ export function diagnoseProjectIdentityCoherence(
         blocksAction: "follow_up_progress",
       }),
     );
+  }
+
+  if (input.followUp?.title && input.projectTitle) {
+    const projectType = detectBuildingTypology(input.projectTitle);
+    const followType = detectBuildingTypology(input.followUp.title);
+    if (
+      projectType !== "UNKNOWN" &&
+      followType !== "UNKNOWN" &&
+      projectType !== followType
+    ) {
+      out.push(
+        issue({
+          id: "followup-title-mismatch",
+          severity: "A_VERIFIER",
+          code: "FOLLOW_UP_TITLE_TYPOLOGY_MISMATCH",
+          title: "Fiche de suivi hors typologie du chantier",
+          explanation:
+            "L’intitulé de la fiche de suivi décrit un type de bien différent du chantier ouvert. La fiche est bien liée par projectId — vérifier s’il s’agit d’un intitulé historique erroné.",
+          field: "followUp",
+          sources: [
+            {
+              label: "Fiche suivi",
+              value: input.followUp.title,
+              sourceId: input.followUp.id,
+            },
+            { label: "Chantier", value: input.projectTitle },
+          ],
+          consequence:
+            "Indicateurs et lecture conducteur peuvent mélanger deux opérations distinctes.",
+          resolutionAction:
+            "Corriger l’intitulé de la fiche ou confirmer volontairement le lien après contrôle humain. Aucun déplacement automatique.",
+          blocksAction: null,
+        }),
+      );
+    }
   }
 
   if (

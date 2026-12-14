@@ -11,6 +11,7 @@ import {
 } from "@/lib/organization/access";
 import { isAgent, isBeworkStaff } from "@/lib/authz";
 import { mapChantierToProjectStatus } from "@/lib/chantier-lifecycle";
+import { assertCommercialClientOrg } from "@/lib/chantier/assert-commercial-client-org";
 import { CREATE_CHANTIER_STAFF_MISSING_CLIENT_ERROR } from "@/lib/chantier/create-chantier-contract";
 import { parseTradeTemplateId } from "@/lib/chantier/trade-templates";
 import { applyChantierTradeTemplate } from "@/lib/chantier/trade-template-reuse";
@@ -142,6 +143,28 @@ export async function POST(request: Request) {
     );
   }
 
+  let clientExternalOrgId: string | null = null;
+  if (
+    body.clientExternalOrgId !== undefined &&
+    body.clientExternalOrgId !== null &&
+    String(body.clientExternalOrgId).trim()
+  ) {
+    if (!organizationId) {
+      return NextResponse.json(
+        { error: "Organisation introuvable pour lier le client commercial." },
+        { status: 400 },
+      );
+    }
+    const check = await assertCommercialClientOrg({
+      hostOrganizationId: organizationId,
+      externalOrgId: String(body.clientExternalOrgId).trim(),
+    });
+    if (!check.ok) {
+      return NextResponse.json({ error: check.error, code: check.code }, { status: 400 });
+    }
+    clientExternalOrgId = check.org.id;
+  }
+
   let createdProjectId: string | null = null;
   try {
     const project = await prisma.project.create({
@@ -151,6 +174,7 @@ export async function POST(request: Request) {
         notes: body.notes ? String(body.notes).trim() || null : null,
         clientId,
         organizationId,
+        clientExternalOrgId,
         status: mapChantierToProjectStatus(chantierStatus),
         chantierStatus,
         urgency,

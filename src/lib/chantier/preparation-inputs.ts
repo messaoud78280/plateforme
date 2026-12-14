@@ -9,6 +9,7 @@ import {
   type StudyLike,
 } from "@/lib/chantier/resolve-workspace-entities";
 import { normalizePrepSources } from "@/lib/preparation/plan-source";
+import { scoreOrphanVisitMatch } from "@/lib/chantier/orphan-visit-matching";
 
 export type PreparationEntryMode = "visite" | "plan" | "mixte" | "devis" | "vide";
 
@@ -186,19 +187,34 @@ export function resolveProjectVisit(input: {
   return bestVisit(linked);
 }
 
+export type OrphanVisitSuggestion = PreparationVisit & {
+  matchScore: number;
+  matchConfidence: string;
+  matchReasons: string[];
+  matchContradictions: string[];
+};
+
 /**
  * Propositions de visites orphelines pour aide à la sélection humaine.
  * Ne constitue **pas** un rattachement. Aucune écriture.
+ * Phase 7 : scoring renforcé — typologie / CP contradictoires exclus.
  */
 export function suggestOrphanVisitsForProject(input: {
   projectId: string;
+  organizationId?: string | null;
   siteAddress?: string | null;
   siteCity?: string | null;
   title?: string | null;
+  projectClientLabel?: string | null;
   quotes: PreparationQuote[];
-  visits: PreparationVisit[];
+  visits: Array<
+    PreparationVisit & {
+      organizationId?: string | null;
+      clientName?: string | null;
+    }
+  >;
   limit?: number;
-}): PreparationVisit[] {
+}): OrphanVisitSuggestion[] {
   const limit = input.limit ?? 8;
   const quoteIds = new Set(input.quotes.map((q) => q.id));
   const orphans = input.visits.filter(
@@ -208,30 +224,44 @@ export function suggestOrphanVisitsForProject(input: {
       !(v.commercialQuoteId != null && quoteIds.has(v.commercialQuoteId)),
   );
 
-  const corpus = [
-    input.title ?? "",
-    ...input.quotes.map((q) => q.subject ?? ""),
-  ].join(" ");
-  const addressWords = new Set(
-    workTokens(`${input.siteAddress ?? ""} ${input.siteCity ?? ""}`),
-  );
-  const tokens = workTokens(corpus).filter((t) => !addressWords.has(t));
-
   const scored = orphans
     .map((v) => {
-      let score = 0;
-      if (visitSharesSite(input, v)) score += 10;
-      const blob = fold(`${v.subject ?? ""} ${v.clientNeed ?? ""}`);
-      score += tokens.filter((t) => blob.includes(t)).length;
-      return { v, score };
+      const match = scoreOrphanVisitMatch({
+        project: {
+          id: input.projectId,
+          title: input.title,
+          siteAddress: input.siteAddress,
+          siteCity: input.siteCity,
+          organizationId: input.organizationId,
+        },
+        visit: {
+          id: v.id,
+          organizationId: v.organizationId,
+          siteAddress: v.siteAddress,
+          subject: v.subject,
+          clientNeed: v.clientNeed,
+          clientName: v.clientName ?? null,
+          commercialQuoteId: v.commercialQuoteId,
+        },
+        projectQuoteIds: quoteIds,
+        projectClientLabel: input.projectClientLabel,
+      });
+      return { v, match };
     })
-    .filter((x) => x.score > 0)
+    .filter((x) => x.match.suggestable)
     .sort(
       (a, b) =>
-        b.score - a.score || visitRank(a.v.status) - visitRank(b.v.status),
+        b.match.score - a.match.score ||
+        visitRank(a.v.status) - visitRank(b.v.status),
     );
 
-  return scored.slice(0, limit).map((x) => x.v);
+  return scored.slice(0, limit).map(({ v, match }) => ({
+    ...v,
+    matchScore: match.score,
+    matchConfidence: match.confidence,
+    matchReasons: match.reasons.map((r) => r.label),
+    matchContradictions: match.contradictions.map((c) => c.label),
+  }));
 }
 
 /**

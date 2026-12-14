@@ -85,7 +85,7 @@ export function ProjectSignature({
 
         <div className="bw-psig__identity">
           <ProjectMetaItem
-            value={client || "À définir"}
+            value={client || "Client à renseigner"}
             label="Client"
             empty={!client}
           />

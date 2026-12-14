@@ -2,6 +2,7 @@
  * Charge la carte d’identité chantier — lecture seule, org + projectId vérifiés.
  */
 import { prisma } from "@/lib/prisma";
+import { resolveCommercialClient } from "@/lib/chantier/commercial-client";
 import { buildProjectPresentation } from "@/lib/chantier/party-labels";
 import { projectSignatureRef } from "@/lib/chantier/craft-signature";
 import {
@@ -9,7 +10,6 @@ import {
   resolveProjectQuote,
   suggestOrphanVisitsForProject,
   type PreparationQuote,
-  type PreparationVisit,
 } from "@/lib/chantier/preparation-inputs";
 import {
   buildProjectIdentityCard,
@@ -53,6 +53,7 @@ export async function loadProjectIdentityCard(input: {
       signedQuoteAmount: true,
       organizationId: true,
       clientId: true,
+      clientExternalOrgId: true,
       client: {
         select: {
           id: true,
@@ -65,21 +66,17 @@ export async function loadProjectIdentityCard(input: {
           accessStatus: true,
         },
       },
+      clientExternalOrg: {
+        select: { id: true, name: true, tradeName: true, type: true },
+      },
       assignedTo: { select: { id: true, name: true } },
       organization: { select: { name: true } },
     },
   });
   if (!project) return null;
 
-  const [
-    scopes,
-    visitsRaw,
-    quotesRaw,
-    studies,
-    plans,
-    followUp,
-    clientChannel,
-  ] = await Promise.all([
+  const [scopes, visitsRaw, quotesRaw, studies, plans, followUp] =
+    await Promise.all([
     prisma.projectScope.findMany({
       where: { projectId: project.id },
       select: {
@@ -109,6 +106,8 @@ export async function loadProjectIdentityCard(input: {
         subject: true,
         clientNeed: true,
         clientName: true,
+        clientExternalOrgId: true,
+        organizationId: true,
         contactName: true,
         contactPhone: true,
         scheduledAt: true,
@@ -129,11 +128,11 @@ export async function loadProjectIdentityCard(input: {
         projectId: true,
         sourcePrepStudyId: true,
         subject: true,
+        clientExternalOrgId: true,
         clientSnapshotJson: true,
         siteAddressSnapshot: true,
         validityDate: true,
         acceptedAt: true,
-        clientExternalOrgId: true,
         paymentTerms: true,
         totalSellHt: true,
         totalTtc: true,
@@ -181,17 +180,9 @@ export async function loadProjectIdentityCard(input: {
       },
       orderBy: { updatedAt: "desc" },
     }),
-    prisma.projectChannel.findFirst({
-      where: { projectId: project.id, type: "CLIENT" },
-      select: {
-        externalOrganization: {
-          select: { id: true, name: true, tradeName: true },
-        },
-      },
-    }),
   ]);
 
-  const visits: PreparationVisit[] = visitsRaw.map((v) => ({
+  const visits = visitsRaw.map((v) => ({
     id: v.id,
     status: v.status,
     projectId: v.projectId,
@@ -199,6 +190,8 @@ export async function loadProjectIdentityCard(input: {
     siteAddress: v.siteAddress,
     subject: v.subject,
     clientNeed: v.clientNeed,
+    organizationId: v.organizationId,
+    clientName: v.clientName,
   }));
 
   const quotes: PreparationQuote[] = quotesRaw.map((q) => ({
@@ -232,13 +225,19 @@ export async function loadProjectIdentityCard(input: {
     !quoteResolved &&
     quotes.filter((q) => q.status !== "CANCELLED").length > 1;
 
-  const suggestions = suggestOrphanVisitsForProject({
-    projectId: project.id,
-    siteAddress: project.siteAddress,
-    siteCity: project.siteCity,
+  // Option B : seule la FK Project.clientExternalOrgId fait foi.
+  // ProjectChannel / User.company INTERNAL ne deviennent jamais le client commercial.
+  const commercialOrg = project.clientExternalOrg ?? null;
+
+  const presentation = buildProjectPresentation({
     title: project.title,
-    quotes,
-    visits,
+    chantierStatusLabel: chantierStatusDisplayLabel(project.chantierStatus),
+    client: project.client,
+    assignedTo: project.assignedTo,
+    internalManager: project.internalManager,
+    hostOrganizationName: project.organization?.name ?? null,
+    clientExternalOrg: commercialOrg,
+    clientOrganizationName: null,
   });
 
   const linkedVisitCount = visits.filter((v) => v.projectId === project.id).length;
@@ -249,6 +248,35 @@ export async function loadProjectIdentityCard(input: {
   const quoteFull = quoteResolved
     ? quotesRaw.find((q) => q.id === quoteResolved.id) ?? null
     : null;
+
+  const commercialResolved = resolveCommercialClient({
+    clientExternalOrg: commercialOrg,
+    portalUser: project.client,
+    hostOrganizationName: project.organization?.name ?? null,
+    quoteSuggestions: quotesRaw.map((q) => ({
+      id: q.id,
+      clientExternalOrgId: q.clientExternalOrgId,
+      clientNameSnapshot: clientNameFromSnapshot(q.clientSnapshotJson),
+      status: q.status,
+    })),
+    visitSuggestions: visitsRaw
+      .filter((v) => v.projectId === project.id || v.projectId == null)
+      .map((v) => ({
+        id: v.id,
+        clientName: v.clientName,
+      })),
+  });
+
+  const suggestions = suggestOrphanVisitsForProject({
+    projectId: project.id,
+    organizationId: project.organizationId,
+    siteAddress: project.siteAddress,
+    siteCity: project.siteCity,
+    title: project.title,
+    projectClientLabel: presentation.clientLabel,
+    quotes,
+    visits,
+  });
 
   const study =
     studies.find((s) =>
@@ -272,25 +300,13 @@ export async function loadProjectIdentityCard(input: {
         ? false
         : null;
 
-  const presentation = buildProjectPresentation({
-    title: project.title,
-    chantierStatusLabel: chantierStatusDisplayLabel(project.chantierStatus),
-    client: project.client,
-    assignedTo: project.assignedTo,
-    internalManager: project.internalManager,
-    hostOrganizationName: project.organization?.name ?? null,
-    clientOrganizationName:
-      clientChannel?.externalOrganization?.tradeName ||
-      clientChannel?.externalOrganization?.name ||
-      null,
-  });
-
   const issues = diagnoseProjectIdentityCoherence({
     projectId: project.id,
     clientLabel: presentation.clientLabel,
     responsibleLabel: presentation.responsibleLabel,
     siteAddress: project.siteAddress,
     siteCity: project.siteCity,
+    projectTitle: project.title,
     visit: visitFull
       ? {
           id: visitFull.id,
@@ -315,6 +331,7 @@ export async function loadProjectIdentityCard(input: {
     followUp: followUp
       ? {
           id: followUp.id,
+          title: followUp.title,
           prepSchedulePlanId: followUp.prepSchedulePlanId,
           clientName: followUp.clientName,
         }
@@ -344,11 +361,11 @@ export async function loadProjectIdentityCard(input: {
     displayTitle: presentation.displayTitle,
     readableRef: projectSignatureRef(project.id),
     clientUser: project.client,
-    clientExternalOrg: clientChannel?.externalOrganization
+    clientExternalOrg: commercialOrg
       ? {
-          id: clientChannel.externalOrganization.id,
-          name: clientChannel.externalOrganization.name,
-          tradeName: clientChannel.externalOrganization.tradeName,
+          id: commercialOrg.id,
+          name: commercialOrg.name,
+          tradeName: commercialOrg.tradeName,
         }
       : null,
     assignedTo: project.assignedTo,
@@ -411,6 +428,7 @@ export async function loadProjectIdentityCard(input: {
       : null,
     followUpPlanIsCurrent,
     issues,
+    commercialClientSuggestions: commercialResolved.suggestions,
   });
 }
 
@@ -425,6 +443,8 @@ export async function listOrphanVisitSuggestions(input: {
       title: true,
       siteAddress: true,
       siteCity: true,
+      organizationId: true,
+      clientExternalOrg: { select: { name: true, tradeName: true } },
     },
   });
   if (!project) return [];
@@ -441,6 +461,7 @@ export async function listOrphanVisitSuggestions(input: {
         subject: true,
         clientNeed: true,
         clientName: true,
+        organizationId: true,
         scheduledAt: true,
       },
       take: 80,
@@ -460,7 +481,7 @@ export async function listOrphanVisitSuggestions(input: {
     }),
   ]);
 
-  const visits: PreparationVisit[] = visitsRaw.map((v) => ({
+  const visits = visitsRaw.map((v) => ({
     id: v.id,
     status: v.status,
     projectId: v.projectId,
@@ -468,6 +489,8 @@ export async function listOrphanVisitSuggestions(input: {
     siteAddress: v.siteAddress,
     subject: v.subject,
     clientNeed: v.clientNeed,
+    organizationId: v.organizationId,
+    clientName: v.clientName,
   }));
   const quotes: PreparationQuote[] = quotesRaw.map((q) => ({
     id: q.id,
@@ -480,9 +503,14 @@ export async function listOrphanVisitSuggestions(input: {
 
   const suggested = suggestOrphanVisitsForProject({
     projectId: project.id,
+    organizationId: project.organizationId,
     siteAddress: project.siteAddress,
     siteCity: project.siteCity,
     title: project.title,
+    projectClientLabel:
+      project.clientExternalOrg?.tradeName ||
+      project.clientExternalOrg?.name ||
+      null,
     quotes,
     visits,
   });
@@ -499,6 +527,10 @@ export async function listOrphanVisitSuggestions(input: {
       clientNeed: full.clientNeed,
       commercialQuoteId: full.commercialQuoteId,
       attachmentState: "ORPHELINE" as const,
+      matchScore: s.matchScore,
+      matchConfidence: s.matchConfidence,
+      matchReasons: s.matchReasons,
+      matchContradictions: s.matchContradictions,
     };
   });
 }

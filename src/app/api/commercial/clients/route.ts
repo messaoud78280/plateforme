@@ -155,16 +155,27 @@ export async function POST(req: Request) {
   return NextResponse.json({ client, created: true }, { status: 201 });
 }
 
-export async function GET() {
+export async function GET(req: Request) {
   const auth = await requireCommercialApiSession();
   if (auth.error || !auth.session) {
     return NextResponse.json({ error: auth.error }, { status: auth.status });
   }
+  const url = new URL(req.url);
+  const q = (url.searchParams.get("q") ?? "").trim();
   const clients = await prisma.externalOrganization.findMany({
     where: {
       hostOrganizationId: auth.orgId,
       type: { in: ["CLIENT_EXT", "CLIENT"] },
       status: "ACTIVE",
+      ...(q
+        ? {
+            OR: [
+              { name: { contains: q, mode: "insensitive" as const } },
+              { tradeName: { contains: q, mode: "insensitive" as const } },
+              { city: { contains: q, mode: "insensitive" as const } },
+            ],
+          }
+        : {}),
     },
     select: {
       id: true,

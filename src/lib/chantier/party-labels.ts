@@ -1,7 +1,13 @@
 /**
  * Présentation chantier partagée — liste & fiche (NAVIGATION-V2).
- * Client (donneur d’ordre) ≠ créateur/owner INTERNE ≠ responsable opérationnel.
+ * Client commercial ≠ créateur/owner INTERNE ≠ responsable ≠ compte portail.
+ * Phase 7 : déléguer le libellé client à `resolveCommercialClient` quand possible.
  */
+import {
+  CLIENT_A_RENSEIGNER,
+  resolveCommercialClient,
+  type CommercialOrgRef,
+} from "@/lib/chantier/commercial-client";
 
 export type ChantierPartyUser = {
   id?: string;
@@ -23,8 +29,11 @@ export type ProjectPresentationInput = {
   hostOrganizationName?: string | null;
   /** Org cliente (channel CLIENT / ExternalOrganization). */
   clientOrganizationName?: string | null;
-  /** CLIENT_EXT liés (ProjectAccess) — préférer company. */
+  /** Option B — FK Project.clientExternalOrg */
+  clientExternalOrg?: CommercialOrgRef | null;
+  /** CLIENT_EXT liés (ProjectAccess) — ne remplacent plus le client commercial. */
   clientExtLabels?: string[];
+  /** Ne plus utiliser comme client commercial (souvent = org hôte). */
   followUpClientName?: string | null;
 };
 
@@ -190,17 +199,31 @@ export function buildProjectPresentation(
     internalManager: input.internalManager,
     organizationName: input.hostOrganizationName,
     clientOrganizationName: input.clientOrganizationName,
-    clientExtLabels: input.clientExtLabels,
-    followUpClientName: input.followUpClientName,
+    // Phase 7 : ne plus prendre followUp / labels portail comme client commercial.
+    clientExtLabels: [],
+    followUpClientName: null,
   });
+
+  const commercial = resolveCommercialClient({
+    clientExternalOrg: input.clientExternalOrg,
+    portalUser: input.client,
+    hostOrganizationName: input.hostOrganizationName,
+  });
+
+  const clientLabel =
+    commercial.label ??
+    (input.clientExternalOrg ? parties.clientLabel : null) ??
+    null;
 
   return {
     title: input.title,
-    displayTitle: resolveProjectDisplayTitle(input.title, parties.clientLabel),
-    clientLabel: parties.clientLabel,
+    displayTitle: resolveProjectDisplayTitle(input.title, clientLabel),
+    clientLabel,
     responsibleLabel: parties.responsibleLabel,
     responsibleIsInternal: parties.responsibleIsInternal,
     responsibleDisplay: parties.responsibleLabel?.trim() || "Responsable à définir",
     statusLabel: norm(input.chantierStatusLabel),
   };
 }
+
+export { CLIENT_A_RENSEIGNER };

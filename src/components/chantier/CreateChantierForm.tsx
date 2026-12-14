@@ -7,6 +7,7 @@ import {
   staffRequiresClientId,
 } from "@/lib/chantier/create-chantier-contract";
 import { ChantierTradeTemplateField } from "@/components/chantier/ChantierTradeTemplateField";
+import { ProjectCommercialClientField } from "@/components/chantier/ProjectCommercialClientField";
 
 type ClientOption = { id: string; name: string };
 
@@ -32,6 +33,7 @@ export function CreateChantierForm({
 
   const [title, setTitle] = useState("");
   const [clientId, setClientId] = useState("");
+  const [clientExternalOrgId, setClientExternalOrgId] = useState("");
   const [siteAddress, setSiteAddress] = useState("");
   const [siteCity, setSiteCity] = useState("");
   const [internalManager, setInternalManager] = useState("");
@@ -70,6 +72,7 @@ export function CreateChantierForm({
         body: JSON.stringify({
           title: title.trim(),
           clientId: needsClient ? clientId : undefined,
+          clientExternalOrgId: clientExternalOrgId || null,
           siteAddress: siteAddress.trim() || null,
           siteCity: siteCity.trim() || null,
           internalManager: internalManager.trim() || null,
@@ -162,11 +165,15 @@ export function CreateChantierForm({
             {needsClient ? (
               <div className="sm:col-span-2">
                 <label className="block text-sm font-medium text-slate-700">
-                  Client <span className="text-red-600">*</span>
+                  Compte portail / propriétaire org{" "}
+                  <span className="text-red-600">*</span>
                 </label>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  Accès plateforme — distinct du client commercial BTP.
+                </p>
                 {clientList.length === 0 ? (
                   <p className="mt-1 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950">
-                    Aucun client en base. Créez d’abord un compte client
+                    Aucun compte CLIENT en base. Créez d’abord un compte client
                     (rôle CLIENT) — le chantier ne peut pas être ouvert sans
                     rattachement organisation.
                   </p>
@@ -177,7 +184,7 @@ export function CreateChantierForm({
                     onChange={(e) => setClientId(e.target.value)}
                     className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                   >
-                    <option value="">— Sélectionnez un client —</option>
+                    <option value="">— Sélectionnez un compte —</option>
                     {clientList.map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.name}
@@ -187,6 +194,11 @@ export function CreateChantierForm({
                 )}
               </div>
             ) : null}
+
+            <ProjectCommercialClientField
+              value={clientExternalOrgId}
+              onChange={setClientExternalOrgId}
+            />
 
             <div>
               <label className="block text-sm font-medium text-slate-700">

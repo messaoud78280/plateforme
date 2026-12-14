@@ -287,6 +287,9 @@ export async function loadProjectsPortfolio(opts: {
             },
           },
           organization: { select: { id: true, name: true } },
+          clientExternalOrg: {
+            select: { id: true, name: true, tradeName: true, type: true },
+          },
           _count: { select: { chantierFiles: true } },
         },
       }),
@@ -844,11 +847,10 @@ export async function loadProjectsPortfolio(opts: {
         assignedTo: p.assignedTo,
         internalManager: p.internalManager,
         hostOrganizationName: p.organization?.name ?? null,
-        clientExtLabels: [
-          sheetClientByProject.get(p.id) || "",
-          clientExtByProject.get(p.id) || "",
-        ].filter(Boolean),
-        followUpClientName: sheetClientByProject.get(p.id) ?? null,
+        clientExternalOrg: p.clientExternalOrg,
+        // Phase 7 : ne plus dériver le client commercial depuis fiches / accès.
+        clientExtLabels: [],
+        followUpClientName: null,
       });
 
       let responsibleName = presented.responsibleLabel;

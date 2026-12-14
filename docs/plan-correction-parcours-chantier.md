@@ -1,7 +1,7 @@
 # BeWork | Plan de correction parcours chantier
 
-Mis à jour Phase 4 — 13 décembre 2026 (P0.1 + P0.4 livrés en code local).  
-Références : audit technique, architecture métier, matrice 31 étapes, diagnostic identité, matrice propagation, inventaire anonymisé, `docs/phase-4-integrite-chantier.md`.
+Mis à jour Phase 6 — 14 décembre 2026 (P0.3 inventaire SQL via MCP ; Phase 5 code sur `main`, recette UI pending).  
+Références : audit technique, architecture métier, matrice 31 étapes, diagnostic identité, matrice propagation, inventaire anonymisé, `docs/phase-4-integrite-chantier.md`, `docs/phase-5-identite-chantier.md`, `docs/phase-6-inventaire-integrite-p0-3.md`, `docs/phase-7-identite-client-option-b.md`, `docs/audit-global-bework-apres-phase-5.md`.
 
 ---
 
@@ -23,10 +23,11 @@ Références : audit technique, architecture métier, matrice 31 étapes, diagno
 |---|---|---|---|---|
 | P0.1 | Interdire rattachement **écriture** par titre/adresse ; heuristiques = diagnostic lecture | Aucune (premier) | `preparation-inputs.ts`, `project-binding.ts` | **Fait** — tests 01–05, 13 (`test:phase4-integrity-p0`) |
 | P0.2 | Carte d’identité chantier + conflits visibles | Après P0.1/P0.4 | `project-identity*`, panneau fiche | **Fait (Phase 5)** — lecture + alertes ; pas de table Party |
-| P0.3 | Inventaire SQL readonly FK démo + runbook séparation historique | Accès DB valide (actuellement bloqué auth) | scripts readonly | **Reporté** — AUTH_FAILED pooler |
+| P0.3 | Inventaire SQL readonly FK démo + runbook séparation historique | MCP Supabase (Prisma local encore AUTH_FAILED) | docs phase-6 | **Inventaire livré 14/12** — rattachements manuels non exécutés |
 | P0.4 | Durcir contextes patch au périmètre actif | Peut parallèle P0.1 | analyze/commit + `allowed-targets` | **Fait + finalisé Phase 5** |
+| P0.5 | Option B : `Project.clientExternalOrgId` + source identité unique + scoring orphelins | Décision client 14/12 | Phase 7 | **Code local livré** — migration **non appliquée** ; attendre validation |
 
-**Ordre recommandé restant** : P0.3 dès DB OK → vagues P1.
+**Ordre recommandé restant** : valider Phase 7 → migration staging → recette → vagues P1.
 
 ### P1 — Cohérence métier et synchronisation
 

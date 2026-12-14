@@ -7,6 +7,7 @@ import {
   isBeworkCrossOrgStaff,
   isBeworkOperationalStaff,
 } from "@/lib/authz";
+import { assertCommercialClientOrg } from "@/lib/chantier/assert-commercial-client-org";
 import { canAccessChantierProject } from "@/lib/chantier-dossier/access";
 import { projectLifecycleWrite } from "@/lib/chantier-lifecycle";
 
@@ -46,14 +47,22 @@ export async function PATCH(
     const body = (await request.json()) as {
       assignedToId?: string | null;
       chantierStatus?: string;
+      clientExternalOrgId?: string | null;
     };
 
     const hasAssign = Object.prototype.hasOwnProperty.call(body, "assignedToId");
     const hasChantierStatus = Object.prototype.hasOwnProperty.call(body, "chantierStatus");
+    const hasCommercialClient = Object.prototype.hasOwnProperty.call(
+      body,
+      "clientExternalOrgId",
+    );
 
-    if (!hasAssign && !hasChantierStatus) {
+    if (!hasAssign && !hasChantierStatus && !hasCommercialClient) {
       return NextResponse.json(
-        { error: "Indiquez assignedToId et/ou chantierStatus." },
+        {
+          error:
+            "Indiquez assignedToId, chantierStatus et/ou clientExternalOrgId.",
+        },
         { status: 400 },
       );
     }
@@ -61,6 +70,13 @@ export async function PATCH(
     if ((hasAssign || hasChantierStatus) && !operationalStaff) {
       return NextResponse.json(
         { error: "Seul BeWork peut modifier l'assignation ou le statut chantier." },
+        { status: 403 },
+      );
+    }
+
+    if (hasCommercialClient && !operationalStaff) {
+      return NextResponse.json(
+        { error: "Seul le personnel BeWork peut modifier le client commercial." },
         { status: 403 },
       );
     }
@@ -77,6 +93,7 @@ export async function PATCH(
       assignedToId?: string | null;
       chantierStatus?: ChantierStatus;
       status?: ReturnType<typeof projectLifecycleWrite>["status"];
+      clientExternalOrgId?: string | null;
     } = {};
 
     if (hasAssign) {
@@ -106,11 +123,43 @@ export async function PATCH(
       Object.assign(data, projectLifecycleWrite(raw as ChantierStatus));
     }
 
+    if (hasCommercialClient) {
+      const raw =
+        body.clientExternalOrgId === null || body.clientExternalOrgId === ""
+          ? null
+          : String(body.clientExternalOrgId).trim();
+      if (raw) {
+        const hostOrgId = project.organizationId;
+        if (!hostOrgId) {
+          return NextResponse.json(
+            { error: "Organisation du chantier manquante." },
+            { status: 400 },
+          );
+        }
+        const check = await assertCommercialClientOrg({
+          hostOrganizationId: hostOrgId,
+          externalOrgId: raw,
+        });
+        if (!check.ok) {
+          return NextResponse.json(
+            { error: check.error, code: check.code },
+            { status: 400 },
+          );
+        }
+        data.clientExternalOrgId = check.org.id;
+      } else {
+        data.clientExternalOrgId = null;
+      }
+    }
+
     const updated = await prisma.project.update({
       where: { id },
       data,
       include: {
         assignedTo: { select: { id: true, name: true, email: true } },
+        clientExternalOrg: {
+          select: { id: true, name: true, tradeName: true, type: true },
+        },
       },
     });
     return NextResponse.json(updated);

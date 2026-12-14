@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Drawer } from "@/components/ui/Drawer";
+import { ProjectCommercialClientField } from "@/components/chantier/ProjectCommercialClientField";
 import type {
   OrphanVisitSuggestionDto,
   ProjectIdentityCard,
@@ -102,6 +103,9 @@ export function ProjectIdentityPanel({ projectId, triggerClassName }: Props) {
   const [orphans, setOrphans] = useState<OrphanVisitSuggestionDto[]>([]);
   const [linkingId, setLinkingId] = useState<string | null>(null);
   const [linkMsg, setLinkMsg] = useState<string | null>(null);
+  const [commercialClientId, setCommercialClientId] = useState("");
+  const [savingClient, setSavingClient] = useState(false);
+  const [clientMsg, setClientMsg] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -117,6 +121,10 @@ export function ProjectIdentityPanel({ projectId, triggerClassName }: Props) {
       }
       const idJson = (await idRes.json()) as { identity: ProjectIdentityCard };
       setIdentity(idJson.identity);
+      const linkedId =
+        idJson.identity.parties.find((p) => p.role === "CLIENT_REF")?.sourceId ??
+        "";
+      setCommercialClientId(linkedId || "");
       if (orRes.ok) {
         const orJson = (await orRes.json()) as {
           suggestions: OrphanVisitSuggestionDto[];
@@ -136,6 +144,45 @@ export function ProjectIdentityPanel({ projectId, triggerClassName }: Props) {
     if (!open) return;
     void load();
   }, [open, load]);
+
+  async function saveCommercialClient(nextId: string, confirmed: boolean) {
+    if (!confirmed) {
+      const ok = window.confirm(
+        nextId
+          ? "Confirmer le rattachement de ce client commercial au chantier ? Les snapshots devis/factures existants ne sont pas modifiés."
+          : "Retirer le client commercial de ce chantier ? Les snapshots devis/factures restent inchangés.",
+      );
+      if (!ok) return;
+    }
+    setSavingClient(true);
+    setClientMsg(null);
+    try {
+      const res = await fetch(`/api/projets/${encodeURIComponent(projectId)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          clientExternalOrgId: nextId || null,
+        }),
+      });
+      const j = (await res.json().catch(() => null)) as {
+        error?: string;
+      } | null;
+      if (!res.ok) {
+        throw new Error(j?.error || "Mise à jour refusée.");
+      }
+      setCommercialClientId(nextId);
+      setClientMsg(
+        nextId
+          ? "Client commercial rattaché."
+          : "Client commercial retiré — affiché « Client à renseigner ».",
+      );
+      await load();
+    } catch (e) {
+      setClientMsg(e instanceof Error ? e.message : "Échec de la mise à jour");
+    } finally {
+      setSavingClient(false);
+    }
+  }
 
   async function linkVisit(visitId: string) {
     setLinkingId(visitId);
@@ -218,7 +265,7 @@ export function ProjectIdentityPanel({ projectId, triggerClassName }: Props) {
               <div className="mt-3 grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
                 <div>
                   <span className="text-xs text-bework-muted">Client</span>
-                  <p className="font-medium">{client || "À définir"}</p>
+                  <p className="font-medium">{client || "Client à renseigner"}</p>
                 </div>
                 <div>
                   <span className="text-xs text-bework-muted">Localisation</span>
@@ -284,7 +331,45 @@ export function ProjectIdentityPanel({ projectId, triggerClassName }: Props) {
               />
             </Section>
 
-            <Section title="2. Client et intervenants">
+            <Section title="2. Client et intervenants" defaultOpen>
+              <div className="py-2">
+                <ProjectCommercialClientField
+                  value={commercialClientId}
+                  onChange={(id) => {
+                    void saveCommercialClient(id, false);
+                  }}
+                  disabled={savingClient}
+                />
+                {clientMsg ? (
+                  <p className="mt-2 text-xs text-bework-muted">{clientMsg}</p>
+                ) : null}
+              </div>
+              {(identity.commercialClientSuggestions ?? []).length > 0 ? (
+                <div className="mb-3 rounded-lg border border-sky-100 bg-sky-50 px-3 py-2">
+                  <p className="text-xs font-semibold text-sky-950">
+                    Identités potentielles (non rattachées)
+                  </p>
+                  <ul className="mt-1 space-y-1">
+                    {identity.commercialClientSuggestions.map((s) => (
+                      <li key={`${s.provenance}-${s.provenanceId}-${s.label}`} className="text-xs text-sky-900">
+                        <span className="font-medium">{s.label}</span>
+                        {" — "}
+                        {s.detail}
+                        {s.externalOrgId ? (
+                          <button
+                            type="button"
+                            className="ml-2 underline"
+                            disabled={savingClient}
+                            onClick={() => void saveCommercialClient(s.externalOrgId!, false)}
+                          >
+                            Lier
+                          </button>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
               {identity.parties.map((p) => (
                 <FieldRow
                   key={`${p.role}-${p.sourceId ?? "x"}`}
@@ -379,8 +464,8 @@ export function ProjectIdentityPanel({ projectId, triggerClassName }: Props) {
 
             <Section title="7. Visites orphelines proposées" defaultOpen={orphans.length > 0}>
               <p className="mb-2 text-xs text-bework-muted">
-                Correspondance indicative (adresse / sujet). Le rattachement est toujours
-                confirmé manuellement.
+                Suggestions filtrées (adresse, client, typologie). Une similitude métier seule
+                ne suffit pas. Le rattachement est toujours confirmé manuellement.
               </p>
               {linkMsg ? (
                 <p className="mb-2 rounded-md border border-[color:var(--cc-border)] px-2 py-1 text-xs">
@@ -406,6 +491,24 @@ export function ProjectIdentityPanel({ projectId, triggerClassName }: Props) {
                           .filter(Boolean)
                           .join(" · ")}
                       </p>
+                      {o.matchConfidence ? (
+                        <p className="mt-1 text-xs font-medium text-bework-ink">
+                          Confiance : {o.matchConfidence}
+                          {typeof o.matchScore === "number"
+                            ? ` (score ${o.matchScore})`
+                            : ""}
+                        </p>
+                      ) : null}
+                      {(o.matchReasons?.length ?? 0) > 0 ? (
+                        <p className="mt-0.5 text-xs text-emerald-800">
+                          Raisons : {o.matchReasons!.join(" · ")}
+                        </p>
+                      ) : null}
+                      {(o.matchContradictions?.length ?? 0) > 0 ? (
+                        <p className="mt-0.5 text-xs text-amber-800">
+                          Contradictions : {o.matchContradictions!.join(" · ")}
+                        </p>
+                      ) : null}
                       {o.clientNeed ? (
                         <p className="mt-1 line-clamp-2 text-xs text-bework-muted">
                           {o.clientNeed}
@@ -415,7 +518,16 @@ export function ProjectIdentityPanel({ projectId, triggerClassName }: Props) {
                         type="button"
                         className="mt-2 rounded-md bg-[#1e3a5f] px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
                         disabled={linkingId === o.id}
-                        onClick={() => void linkVisit(o.id)}
+                        onClick={() => {
+                          if (
+                            !window.confirm(
+                              "Confirmer le rattachement de cette visite à ce chantier ?",
+                            )
+                          ) {
+                            return;
+                          }
+                          void linkVisit(o.id);
+                        }}
                       >
                         {linkingId === o.id
                           ? "Rattachement…"

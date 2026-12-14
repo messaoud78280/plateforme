@@ -316,6 +316,10 @@ export async function createProjectFromVisit(
         description,
         clientId: clientUserId,
         organizationId: input.organizationId,
+        // Option B — lien commercial explicite si déjà connu sur la visite.
+        ...(clientExternalOrgId
+          ? { clientExternalOrgId }
+          : {}),
         siteAddress: addr.addressLine || visit.siteAddress,
         siteCity: addr.city,
         chantierStatus: "ETUDE",

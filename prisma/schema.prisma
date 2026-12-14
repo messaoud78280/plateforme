@@ -284,6 +284,7 @@ model ExternalOrganization {
   commercialLeads          CommercialLead[]
   siteVisitsAsClient       SiteVisit[] @relation("SiteVisitClient")
   commercialInvoicesAsClient CommercialInvoice[] @relation("CommercialInvoiceClient")
+  projectsAsCommercialClient Project[] @relation("ProjectCommercialClient")
   commercialComponentsAsSubcontractor CommercialWorkItemComponent[] @relation("CommercialComponentSubcontractor")
   commercialMaterialPrices CommercialMaterialPrice[] @relation("CommercialMaterialPriceSupplier")
   preferredForCommercialMaterials CommercialMaterial[] @relation("CommercialMaterialPreferredSupplier")
@@ -1233,8 +1234,11 @@ model Project {
   title         String
   description   String?
   status        ProjectStatus  @default(EN_COURS)
+  /// Compte plateforme / accès portail (≠ client commercial BTP).
   clientId      String
   organizationId String?
+  /// Option B — client commercial (ExternalOrganization). Nullable = historique / à renseigner.
+  clientExternalOrgId String?
   assignedToId  String?        // agent (User rôle AGENCE) en charge du projet
   dateSouhaitee DateTime?      // date souhaitée pour le début
   deadline      DateTime?      // deadline d'exécution
@@ -1255,6 +1259,8 @@ model Project {
   updatedAt     DateTime       @updatedAt
 
   client     User       @relation("ClientProjects", fields: [clientId], references: [id], onDelete: Cascade)
+  /// Client commercial — distinct du portail (`clientId`). Évolution future : ProjectParty.
+  clientExternalOrg ExternalOrganization? @relation("ProjectCommercialClient", fields: [clientExternalOrgId], references: [id], onDelete: SetNull)
   organization Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
   assignedTo User?      @relation("AssignedProjects", fields: [assignedToId], references: [id], onDelete: SetNull)
   messages   Message[]
@@ -1293,6 +1299,8 @@ model Project {
   @@index([organizationId])
   @@index([archivedAt])
   @@index([organizationId, archivedAt])
+  @@index([clientExternalOrgId])
+  @@index([organizationId, clientExternalOrgId])
 }
 
 // Statut métier du chantier (pilotage conducteur de travaux)

@@ -44,7 +44,7 @@ export function ProjectSignatureCompact({
   className,
   titleAs = "h2",
 }: ProjectSignatureCompactProps) {
-  const client = clientLabel?.trim() || "À définir";
+  const client = clientLabel?.trim() || "Client à renseigner";
   const city = cityLabel?.trim() || null;
   const maxCrafts = density === "grid" ? 3 : 2;
   const TitleTag = titleAs;

@@ -127,6 +127,14 @@ export type ProjectIdentityCard = {
     paymentTerms: IdentityField<string | null>;
   };
   issues: IdentityCoherenceIssue[];
+  /** Suggestions client commercial (devis / visite) — jamais auto-liées. */
+  commercialClientSuggestions: Array<{
+    label: string;
+    externalOrgId: string | null;
+    provenance: "QUOTE" | "VISIT" | "FOLLOW_UP_TEXT";
+    provenanceId: string | null;
+    detail: string;
+  }>;
   chatgptSlice: {
     confirmed: Record<string, unknown>;
     missing: string[];
@@ -231,6 +239,13 @@ export type BuildProjectIdentityInput = {
   } | null;
   followUpPlanIsCurrent: boolean | null;
   issues: IdentityCoherenceIssue[];
+  commercialClientSuggestions?: Array<{
+    label: string;
+    externalOrgId: string | null;
+    provenance: "QUOTE" | "VISIT" | "FOLLOW_UP_TEXT";
+    provenanceId: string | null;
+    detail: string;
+  }>;
 };
 
 /**
@@ -240,42 +255,33 @@ export type BuildProjectIdentityInput = {
 export function buildProjectIdentityCard(
   input: BuildProjectIdentityInput,
 ): ProjectIdentityCard {
-  const clientLabel =
-    input.clientExternalOrg?.tradeName ||
-    input.clientExternalOrg?.name ||
-    input.clientUser?.company ||
-    input.clientUser?.name ||
-    null;
+  // Phase 7 — jamais User.company INTERNAL / org hôte comme client commercial.
+  const commercialLabel =
+    input.clientExternalOrg?.tradeName?.trim() ||
+    input.clientExternalOrg?.name?.trim() ||
+    (input.clientUser?.personType === "CLIENT_EXT"
+      ? input.clientUser.company?.trim() || input.clientUser.name?.trim() || null
+      : null);
 
   const parties: IdentityParty[] = [];
 
-  if (clientLabel || input.clientUser || input.clientExternalOrg) {
-    parties.push({
-      role: "CLIENT_REF",
-      displayName: clientLabel,
-      partyType: input.clientExternalOrg
-        ? "ORGANIZATION"
-        : input.clientUser?.company
-          ? "ORGANIZATION"
-          : "PERSON",
-      isProfessional: input.clientUser
-        ? input.clientUser.personType === "CLIENT_EXT" ||
-          Boolean(input.clientUser.company)
-        : input.clientExternalOrg
-          ? true
-          : null,
-      company:
-        input.clientExternalOrg?.name ||
-        input.clientUser?.company ||
-        null,
-      phone: input.clientUser?.phone ?? null,
-      email: input.clientUser?.email ?? null,
-      source: input.clientExternalOrg ? "external_org" : "project_client_user",
-      sourceId: input.clientExternalOrg?.id ?? input.clientUser?.id ?? null,
-      status: clientLabel ? "CONFIRMED" : "MISSING",
-      mayDifferFromClientRef: false,
-    });
-  }
+  parties.push({
+    role: "CLIENT_REF",
+    displayName: commercialLabel,
+    partyType: input.clientExternalOrg
+      ? "ORGANIZATION"
+      : commercialLabel
+        ? "PERSON"
+        : "UNKNOWN",
+    isProfessional: input.clientExternalOrg ? true : null,
+    company: input.clientExternalOrg?.name ?? null,
+    phone: null,
+    email: null,
+    source: input.clientExternalOrg ? "external_org" : "unknown",
+    sourceId: input.clientExternalOrg?.id ?? null,
+    status: commercialLabel ? "CONFIRMED" : "MISSING",
+    mayDifferFromClientRef: false,
+  });
 
   if (input.clientUser) {
     parties.push({
@@ -567,6 +573,7 @@ export function buildProjectIdentityCard(
       }),
     },
     issues: input.issues,
+    commercialClientSuggestions: input.commercialClientSuggestions ?? [],
     chatgptSlice: {
       confirmed: {},
       missing: [],
@@ -590,6 +597,10 @@ export type OrphanVisitSuggestionDto = {
   clientNeed: string | null;
   commercialQuoteId: string | null;
   attachmentState: "ORPHELINE";
+  matchScore?: number;
+  matchConfidence?: string;
+  matchReasons?: string[];
+  matchContradictions?: string[];
 };
 
 /**

@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { VITRINE_PERMANENT_REDIRECTS } from "./src/lib/vitrine/redirects";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
@@ -32,41 +33,28 @@ const nextConfig: NextConfig = {
     ];
   },
   async redirects() {
+    const legacy = Object.entries(VITRINE_PERMANENT_REDIRECTS).map(([source, destination]) => ({
+      source,
+      destination,
+      permanent: true,
+    }));
     return [
-      {
-        source: "/assistant-travaux-ia",
-        destination: "/formation",
-        permanent: true,
-      },
-      {
-        source: "/assistant-administratif-immobilier",
-        destination: "/formation",
-        permanent: true,
-      },
-      {
-        source: "/externalisation-administrative-btp-europe",
-        destination: "/formation",
-        permanent: true,
-      },
-      { source: "/assistant-travaux", destination: "/formation", permanent: true },
-      {
-        source: "/externalisation-administrative-btp",
-        destination: "/formation",
-        permanent: true,
-      },
-      { source: "/analyse-dce-btp", destination: "/formation", permanent: true },
-      { source: "/memoire-technique-btp", destination: "/formation", permanent: true },
-      { source: "/doe-btp", destination: "/formation", permanent: true },
-      { source: "/ppsps-btp", destination: "/formation", permanent: true },
-      { source: "/compte-rendu-chantier", destination: "/formation", permanent: true },
-      { source: "/situations-travaux-btp", destination: "/formation", permanent: true },
-      { source: "/tutoriels", destination: "/formation", permanent: true },
-      { source: "/guides", destination: "/formation", permanent: true },
-      {
-        source: "/marches-publics-accords-cadres",
-        destination: "/formation",
-        permanent: true,
-      },
+      ...legacy,
+      { source: "/assistant-administratif-immobilier", destination: "/maitrise-oeuvre", permanent: true },
+      { source: "/externalisation-administrative-btp-europe", destination: "/maitrise-oeuvre", permanent: true },
+      { source: "/externalisation-administrative-btp", destination: "/maitrise-oeuvre", permanent: true },
+      { source: "/analyse-dce-btp", destination: "/bureau-etudes-batiment", permanent: true },
+      { source: "/memoire-technique-btp", destination: "/bureau-etudes-batiment", permanent: true },
+      { source: "/doe-btp", destination: "/reception-travaux", permanent: true },
+      { source: "/ppsps-btp", destination: "/coordination-travaux-opc", permanent: true },
+      { source: "/compte-rendu-chantier", destination: "/suivi-chantier", permanent: true },
+      { source: "/situations-travaux-btp", destination: "/pilotage-chantier", permanent: true },
+      { source: "/tutoriels", destination: "/notre-methode", permanent: true },
+      { source: "/guides", destination: "/notre-methode", permanent: true },
+      { source: "/marches-publics-accords-cadres", destination: "/consultation-entreprises", permanent: true },
+      { source: "/expertises-tce", destination: "/maitrise-oeuvre", permanent: true },
+      { source: "/accompagnement-technique-chantier", destination: "/suivi-chantier", permanent: true },
+      { source: "/plateforme-ia", destination: "/notre-methode", permanent: true },
     ];
   },
 };

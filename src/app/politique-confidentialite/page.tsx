@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SeoLandingPage } from "@/components/seo/SeoLandingPage";
+import { VitrineLegalPage } from "@/components/vitrine/VitrineLegalPage";
 import { PLAUSIBLE_EVENTS, plausibleTrackProps } from "@/lib/plausible";
 import { absoluteUrl } from "@/lib/site";
 
@@ -33,8 +33,7 @@ export const metadata: Metadata = {
 
 export default function PolitiqueConfidentialitePage() {
   return (
-    <SeoLandingPage
-      description="Informations sur la collecte, l’utilisation et la protection des données personnelles sur le site BeWork."
+    <VitrineLegalPage
       h1="Politique de confidentialité"
       intro={
         <>
@@ -42,10 +41,6 @@ export default function PolitiqueConfidentialitePage() {
           susceptibles d’être mis en œuvre lors de la consultation du site ou de l’utilisation des services proposés.
         </>
       }
-      breadcrumbItems={[
-        { name: "Accueil", href: "/" },
-        { name: "Politique de confidentialité", href: path },
-      ]}
     >
       <h2>1. Responsable du traitement</h2>
       <p>Les données personnelles collectées sur le site BeWork sont traitées par&nbsp;:</p>
@@ -210,13 +205,10 @@ export default function PolitiqueConfidentialitePage() {
         sécurité peuvent être en place.
       </p>
 
-      <p className="not-prose mt-10 text-sm text-slate-600">
+      <p>
         Pour les mentions légales de l’éditeur, voir également la page{" "}
-        <Link href="/mentions-legales" className="font-semibold text-[#1d4ed8] hover:underline">
-          Mentions légales
-        </Link>
-        .
+        <Link href="/mentions-legales">Mentions légales</Link>.
       </p>
-    </SeoLandingPage>
+    </VitrineLegalPage>
   );
 }

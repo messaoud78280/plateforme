@@ -1,0 +1,10 @@
+[
+  { "width": 390, "headerH": 83.56, "logoH": 56.8, "ctaColor": "rgb(29, 29, 31)", "overflowX": false },
+  { "width": 430, "headerH": 83.56, "logoH": 56.8, "ctaColor": "rgb(29, 29, 31)", "overflowX": false },
+  { "width": 768, "headerH": 106.78, "logoH": 68, "ctaColor": "rgb(29, 29, 31)", "overflowX": false },
+  { "width": 1024, "headerH": 108.36, "logoH": 74.39, "ctaColor": "rgb(29, 29, 31)", "overflowX": false },
+  { "width": 1236, "headerH": 236.88, "logoH": 74.39, "ctaColor": "rgb(29, 29, 31)", "overflowX": false },
+  { "width": 1280, "headerH": 215.92, "logoH": 74.39, "ctaColor": "rgb(29, 29, 31)", "overflowX": false },
+  { "width": 1440, "headerH": 179.88, "logoH": 74.39, "ctaColor": "rgb(29, 29, 31)", "overflowX": false },
+  { "width": 1920, "headerH": 179.88, "logoH": 74.39, "ctaColor": "rgb(29, 29, 31)", "overflowX": false }
+]

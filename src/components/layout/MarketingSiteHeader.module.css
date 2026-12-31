@@ -19,8 +19,8 @@
   z-index: -1;
   background: linear-gradient(
     to bottom,
-    rgba(250, 250, 247, 0.95) 0%,
-    rgba(250, 250, 247, 0.45) 55%,
+    rgba(255, 255, 255, 0.95) 0%,
+    rgba(245, 245, 247, 0.45) 55%,
     transparent 100%
   );
 }
@@ -50,7 +50,7 @@
   display: flex;
   flex-direction: column;
   border-radius: 1.15rem;
-  border: 1px solid #DCE4EE;
+  border: 1px solid #D2D2D7;
   background: rgba(255, 255, 255, 0.96);
   box-shadow: 0 1px 3px rgba(39, 49, 45, 0.04);
   overflow: hidden;
@@ -61,7 +61,7 @@
 }
 
 .panelScrolled {
-  border-color: #C5D0DE;
+  border-color: #D2D2D7;
   box-shadow: 0 4px 16px rgba(39, 49, 45, 0.06);
 }
 
@@ -107,16 +107,42 @@
 .brandCluster {
   display: flex;
   align-items: center;
-  gap: 1.35rem;
+  gap: 1.15rem;
   min-width: 0;
-  flex: 0 1 auto;
+  flex: 1 1 auto;
   padding-right: 0.5rem;
 }
 
 @media (min-width: 1024px) {
   .brandCluster {
-    gap: 1.7rem;
-    padding-right: 0.65rem;
+    gap: 1.35rem;
+    padding-right: 0.75rem;
+  }
+}
+
+@media (min-width: 1180px) {
+  .tierBrand {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 1.25rem;
+    min-height: 9.4rem;
+    padding-top: 1.3rem;
+    padding-bottom: 1.3rem;
+  }
+
+  .tierNav {
+    min-height: 4.35rem;
+    padding-top: 0.55rem;
+    padding-bottom: 0.7rem;
+  }
+
+  .brandCluster {
+    display: grid;
+    grid-template-columns: auto auto minmax(15.5rem, 1fr);
+    align-items: center;
+    gap: 1.15rem 1.25rem;
+    width: 100%;
   }
 }
 
@@ -157,7 +183,7 @@
 }
 
 .qualiopiBrand:focus-visible {
-  outline: 2px solid #275be8;
+  outline: 2px solid #0066CC;
   outline-offset: 3px;
 }
 
@@ -193,10 +219,10 @@
 .signature {
   display: none;
   position: relative;
-  align-items: flex-start;
+  align-items: center;
   margin: 0;
   min-width: 0;
-  max-width: min(30rem, 100%);
+  max-width: none;
   padding: 0;
   pointer-events: none;
   user-select: none;
@@ -229,16 +255,20 @@
 
 .signaturePrimary {
   display: block;
-  color: #1F2A37;
+  color: #1D1D1F;
   font-size: 1.2rem;
   font-weight: 800;
   letter-spacing: -0.025em;
   line-height: 1.2;
 }
 
+.sigLine {
+  display: block;
+}
+
 .signatureSecondary {
   display: block;
-  color: #334859;
+  color: #515154;
   font-size: 1.05rem;
   font-weight: 650;
   letter-spacing: -0.01em;
@@ -247,7 +277,7 @@
 
 .signaturePrimaryFull,
 .signatureSecondaryFull {
-  display: inline;
+  display: block;
 }
 
 .signaturePrimaryShort,
@@ -258,7 +288,7 @@
 @media (min-width: 768px) {
   .signature {
     display: flex;
-    max-width: 20rem;
+    max-width: 16.5rem;
   }
 
   .signaturePrimary {
@@ -282,7 +312,7 @@
 
 @media (min-width: 900px) {
   .signature {
-    max-width: 26rem;
+    max-width: 18rem;
   }
 
   .signaturePrimary {
@@ -296,46 +326,62 @@
 
 @media (min-width: 1100px) {
   .signature {
-    max-width: 34rem;
+    max-width: none;
   }
 
   .signaturePrimary {
-    font-size: 1.38rem;
+    font-size: 1.28rem;
     font-weight: 800;
   }
 
   .signatureSecondary {
-    font-size: 1.18rem;
+    font-size: 1.08rem;
     font-weight: 650;
   }
+}
 
+@media (min-width: 1180px) {
   .signaturePrimaryFull,
   .signatureSecondaryFull {
-    display: inline;
+    display: block;
   }
 
   .signaturePrimaryShort,
   .signatureSecondaryShort {
     display: none;
   }
-}
-
-@media (min-width: 1280px) {
-  .signature {
-    max-width: 38rem;
-  }
 
   .signaturePrimary {
-    font-size: 1.48rem;
+    font-size: 1.32rem;
   }
 
   .signatureSecondary {
-    font-size: 1.22rem;
+    font-size: 1.08rem;
+  }
+}
+
+@media (min-width: 1280px) {
+  .signaturePrimary {
+    font-size: 1.38rem;
+  }
+
+  .signatureSecondary {
+    font-size: 1.12rem;
+  }
+}
+
+@media (min-width: 1440px) {
+  .signaturePrimary {
+    font-size: 1.45rem;
+  }
+
+  .signatureSecondary {
+    font-size: 1.16rem;
   }
 }
 
 .accent {
-  color: #1E4E8C;
+  color: #0066CC;
   font-weight: 800;
   animation: none;
 }
@@ -414,7 +460,7 @@
   border-radius: 0.55rem;
   border: 1px solid rgba(39, 49, 45, 0.18);
   background: #ffffff;
-  color: #1F2A37;
+  color: #1D1D1F;
   font-size: 1.15rem;
   font-weight: 700;
   letter-spacing: -0.01em;
@@ -454,13 +500,13 @@
 }
 
 .ctaSecondary:hover {
-  border-color: #C5D0DE;
-  background: #EAF2FB;
-  color: #1F2A37;
+  border-color: #D2D2D7;
+  background: #F5F5F7;
+  color: #1D1D1F;
 }
 
 .ctaSecondary:focus-visible {
-  outline: 2px solid #1E4E8C;
+  outline: 2px solid #0066CC;
   outline-offset: 2px;
 }
 
@@ -468,18 +514,26 @@
   display: inline-flex;
   height: 2.9rem;
   align-items: center;
-  gap: 0.4rem;
+  justify-content: center;
+  gap: 0.45rem;
   padding: 0 1.2rem;
   border-radius: 0.55rem;
-  background: #1E4E8C;
-  color: #fff;
+  background: #0066CC;
+  color: #ffffff !important;
   font-size: 1.15rem;
   font-weight: 750;
   letter-spacing: -0.01em;
   text-decoration: none;
   white-space: nowrap;
   box-shadow: none;
-  transition: background 0.15s ease;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.ctaArrow {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+  transform: translateY(-0.02em);
 }
 
 @media (min-width: 1100px) {
@@ -491,12 +545,19 @@
 }
 
 .cta:hover {
-  background: #163A68;
+  background: #0055AD;
+  color: #ffffff !important;
+}
+
+.cta:active {
+  background: #004890;
+  color: #ffffff !important;
 }
 
 .cta:focus-visible {
-  outline: 2px solid #1E4E8C;
-  outline-offset: 2px;
+  outline: 2px solid #0066CC;
+  outline-offset: 3px;
+  color: #ffffff !important;
 }
 
 .mobileTopActions {
@@ -518,8 +579,8 @@
   align-items: center;
   padding: 0 0.95rem;
   border-radius: 0.5rem;
-  background: #1E4E8C;
-  color: #fff;
+  background: #0066CC;
+  color: #ffffff !important;
   font-size: 1.1rem;
   font-weight: 750;
   text-decoration: none;
@@ -534,9 +595,16 @@
   }
 }
 
+.ctaCompact:hover,
+.ctaCompact:active {
+  background: #0055AD;
+  color: #ffffff !important;
+}
+
 .ctaCompact:focus-visible {
-  outline: 2px solid #1E4E8C;
-  outline-offset: 2px;
+  outline: 2px solid #0066CC;
+  outline-offset: 3px;
+  color: #ffffff !important;
 }
 
 .menuBtn {
@@ -549,7 +617,7 @@
   border-radius: 0.85rem;
   border: 1px solid rgba(148, 163, 184, 0.28);
   background: rgba(255, 255, 255, 0.88);
-  color: #1e293b;
+  color: #1D1D1F;
   cursor: pointer;
 }
 
@@ -594,7 +662,7 @@
   justify-content: center;
   min-height: 3.6rem;
   padding: 0.4rem 0.85rem 0.6rem;
-  background: #F8FAFC;
+  background: #F5F5F7;
   border-top: 1px solid rgba(39, 49, 45, 0.08);
   transition: min-height 0.35s ease, padding 0.35s ease;
 }
@@ -652,14 +720,17 @@
 .navLink {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   flex: 0 0 auto;
+  min-height: 2.75rem;
   padding: 0.65rem 1.05rem;
   border-radius: 0.5rem;
   border: 1px solid transparent;
   font-size: 1.2rem;
   font-weight: 700;
   letter-spacing: -0.015em;
-  color: #1F2A37;
+  line-height: 1.2;
+  color: #1D1D1F;
   text-decoration: none;
   white-space: nowrap;
   transition:
@@ -676,20 +747,20 @@
 }
 
 .navLink:hover {
-  color: #1F2A37;
+  color: #1D1D1F;
   background: #ffffff;
   border-color: rgba(39, 49, 45, 0.12);
 }
 
 .navLinkActive {
-  color: #1F2A37;
+  color: #1D1D1F;
   background: #ffffff;
-  border-color: rgba(184, 137, 63, 0.55);
-  font-weight: 800;
+  border-color: rgba(0, 102, 204, 0.35);
+  font-weight: 750;
 }
 
 .navLink:focus-visible {
-  outline: 2px solid #1E4E8C;
+  outline: 2px solid #0066CC;
   outline-offset: 2px;
 }
 
@@ -697,18 +768,25 @@
   appearance: none;
   background: transparent;
   cursor: pointer;
-  font: inherit;
-  gap: 0.35rem;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+  gap: 0.4rem;
 }
 
 .navCaret {
-  font-size: 0.75em;
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.72em;
+  line-height: 1;
   opacity: 0.7;
 }
 
 .servicesPanel {
   border-radius: 0.875rem;
-  border: 1px solid #dce4ee;
+  border: 1px solid #D2D2D7;
   background: #ffffff;
   padding: 0.5rem;
   box-shadow: 0 10px 28px rgba(31, 42, 55, 0.1);
@@ -724,7 +802,7 @@
   display: block;
   padding: 0.75rem 0.9rem;
   border-radius: 0.65rem;
-  color: #1f2a37;
+  color: #1D1D1F;
   text-decoration: none;
   font-size: 1rem;
   font-weight: 650;
@@ -732,7 +810,7 @@
 }
 
 .servicesLink:hover {
-  background: #eaf2fb;
+  background: #F5F5F7;
 }
 
 .mobileGroup {
@@ -749,7 +827,7 @@
   font-weight: 750;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #5b6776;
+  color: #515154;
 }
 
 /* Accès plateforme — dans la barre du haut, avant Contact */
@@ -763,8 +841,8 @@
   padding: 0 1.05rem;
   border-radius: 0.55rem;
   border: 1px solid rgba(39, 49, 45, 0.16);
-  background: #F8FAFC;
-  color: #1F2A37;
+  background: #F5F5F7;
+  color: #1D1D1F;
   font-size: 1.08rem;
   font-weight: 700;
   letter-spacing: -0.01em;
@@ -795,9 +873,9 @@
 }
 
 .privateAccess:hover {
-  background: #EAF2FB;
+  background: #F5F5F7;
   border-color: rgba(39, 49, 45, 0.28);
-  color: #1F2A37;
+  color: #1D1D1F;
   transform: none;
 }
 
@@ -806,7 +884,7 @@
 }
 
 .privateAccess:focus-visible {
-  outline: 2px solid #1E4E8C;
+  outline: 2px solid #0066CC;
   outline-offset: 2px;
 }
 
@@ -827,7 +905,7 @@
   border-radius: 999px;
   border: 1px solid rgba(148, 163, 184, 0.3);
   background: rgba(255, 255, 255, 0.88);
-  color: #334155;
+  color: #515154;
   font-size: 1rem;
   font-weight: 650;
   text-decoration: none;
@@ -840,7 +918,7 @@
 .mobilePrivateAccess:hover {
   background: rgba(239, 246, 255, 0.98);
   border-color: rgba(39, 91, 232, 0.35);
-  color: #275be8;
+  color: #0066CC;
 }
 
 .mobilePrivateAccess:focus-visible {
@@ -895,16 +973,16 @@
 .mobileLink {
   border-radius: 0.75rem;
   border: 1px solid rgba(39, 49, 45, 0.1);
-  background: #F8FAFC;
+  background: #F5F5F7;
   padding: 1.15rem 1.3rem;
   font-size: 1.3rem;
   font-weight: 750;
-  color: #1F2A37;
+  color: #1D1D1F;
   text-decoration: none;
 }
 
 .mobileLink:focus-visible {
-  outline: 2px solid #1E4E8C;
+  outline: 2px solid #0066CC;
   outline-offset: 2px;
 }
 
@@ -924,7 +1002,7 @@
   border-radius: 0.55rem;
   border: 1px solid rgba(39, 49, 45, 0.18);
   background: #ffffff;
-  color: #1F2A37;
+  color: #1D1D1F;
   font-size: 1.15rem;
   font-weight: 650;
   text-decoration: none;
@@ -932,7 +1010,7 @@
 }
 
 .ctaSecondaryMobile:focus-visible {
-  outline: 2px solid #1E4E8C;
+  outline: 2px solid #0066CC;
   outline-offset: 2px;
 }
 
@@ -943,16 +1021,22 @@
   justify-content: center;
   gap: 0.45rem;
   border-radius: 0.55rem;
-  background: #1E4E8C;
-  color: #fff;
+  background: #0066CC;
+  color: #ffffff !important;
   font-size: 1.2rem;
   font-weight: 650;
   text-decoration: none;
   box-shadow: none;
 }
 
+.ctaMobile:hover,
+.ctaMobile:active {
+  background: #0055AD;
+  color: #ffffff !important;
+}
+
 .ctaMobile:focus-visible {
-  outline: 2px solid #1E4E8C;
+  outline: 2px solid #0066CC;
   outline-offset: 2px;
 }
 

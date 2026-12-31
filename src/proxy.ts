@@ -16,6 +16,7 @@ import {
   isBeworkFormationCommercialPath,
   isBeworkV3ConfidentialPath,
   isBeworkV3LegacyBtpPath,
+  isVitrineGonePath,
   resolveLegacyMarketingRedirect,
 } from "@/lib/bework-v3-public-gate";
 
@@ -199,7 +200,7 @@ export async function proxy(request: NextRequest) {
   const host = request.headers.get("host")?.split(":")[0]?.toLowerCase();
 
   // BeWork V3 — contenus confidentiels (prompts / outils / PDF) : plus accessibles.
-  if (isBeworkV3ConfidentialPath(pathname)) {
+  if (isBeworkV3ConfidentialPath(pathname) || isVitrineGonePath(pathname)) {
     return new NextResponse("Gone", {
       status: 410,
       headers: {

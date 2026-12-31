@@ -1,80 +1,109 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
-import { MarketingSiteFooter } from "@/components/layout/MarketingSiteFooter";
-import { MarketingSiteHeader } from "@/components/layout/MarketingSiteHeader";
-import { BtpCtaBand } from "@/components/marketing-btp/BtpCtaBand";
-import { BtpExpertiseTerrain } from "@/components/marketing-btp/BtpExpertiseTerrain";
-import { BtpPageHero } from "@/components/marketing-btp/BtpPageHero";
-import "@/components/marketing-btp/btp-marketing.css";
-import { BTP_SEO_PAGES, BEWORK_BTP_VALUE_PROPOSITION } from "@/lib/bework-btp-services";
+import { VitrineShell } from "@/components/vitrine/VitrineShell";
+import { VITRINE_PHOTOS } from "@/lib/vitrine/photos";
+import { VITRINE_EDITOR } from "@/lib/vitrine/site";
 import { buildMarketingPageMetadata } from "@/lib/seo-formation-pages";
 
-const seo = BTP_SEO_PAGES.aPropos;
 export const metadata: Metadata = buildMarketingPageMetadata({
-  path: seo.path,
-  title: seo.title,
-  description: seo.description,
+  path: "/a-propos",
+  title: "À propos de BeWork, bureau d’études et maîtrise d’œuvre",
+  description:
+    "BeWork s’appuie sur plus de 20 ans d’expérience terrain et une plateforme métier pour étudier, estimer, préparer et suivre des travaux dans les Yvelines.",
 });
 
 export default function AProposPage() {
   return (
-    <div className="bw-btp-site min-h-screen">
-      <MarketingSiteHeader />
-      <main>
-        <BtpPageHero
-          eyebrow="À PROPOS"
-          title="Une société de conduite de travaux et de pilotage de chantier."
-          subtitle={BEWORK_BTP_VALUE_PROPOSITION}
-          primaryHref="/demande-de-devis?besoin=conducteur_travaux"
-          primaryLabel="Demander un conducteur de travaux"
-          secondaryHref="/notre-methode"
-          secondaryLabel="Découvrir notre méthode"
-        />
-
-        <section className="bw-btp-section bw-btp-section-alt">
-          <div className="bw-btp-container max-w-3xl">
-            <h2 className="font-bold">Qui sommes-nous ?</h2>
-            <p className="mt-4 leading-relaxed text-[var(--btp-muted)]">
-              BeWork est une structure fondée sur une expertise professionnelle
-              du BTP. Notre approche s’appuie sur plus de vingt années de
-              pratique de chantier — notamment en terrassement, VRD,
-              maçonnerie, aménagements extérieurs, organisation opérationnelle,
-              gestion d’équipes et marchés publics et privés — portée par
-              l’expérience du fondateur.
-            </p>
-            <p className="mt-4 leading-relaxed text-[var(--btp-muted)]">
-              Cette expérience personnelle ne se confond pas automatiquement
-              avec le portefeuille contractuel de l’entité BeWork. Aucune
-              référence client, certification, effectif ou réalisation
-              contractuelle n’est inventée sur ce site.
-            </p>
-            <p className="mt-4 leading-relaxed text-[var(--btp-muted)]">
-              Notre différence repose sur la complémentarité entre expertise
-              humaine, méthodologie de gestion et environnement numérique
-              développé autour des besoins réels du chantier.
-            </p>
-            <p className="mt-6 text-base text-[var(--btp-muted)]">
-              Identité de l’éditeur et coordonnées :{" "}
-              <Link
-                href="/mentions-legales"
-                className="font-semibold text-[var(--btp-steel)] underline-offset-2 hover:underline"
-              >
-                mentions légales
-              </Link>
-              .
+    <VitrineShell>
+      <section className="vt-section">
+        <div className="vt-wrap vt-split">
+          <div>
+            <p className="vt-kicker">À propos</p>
+            <h1 className="vt-h1" style={{ fontSize: "clamp(2.1rem, 4vw, 3.4rem)" }}>
+              L’expérience du terrain au service de vos projets.
+            </h1>
+            <p className="vt-lead">
+              BeWork est un bureau d’études bâtiment et un prestataire de maîtrise d’œuvre. Nous
+              aidons à clarifier un projet, à le chiffrer, à consulter les entreprises et à suivre
+              les travaux jusqu’à la réception.
             </p>
           </div>
-        </section>
+          <div className="vt-photo">
+            <Image
+              src={VITRINE_PHOTOS.reunion.src}
+              alt={VITRINE_PHOTOS.reunion.alt}
+              width={VITRINE_PHOTOS.reunion.width}
+              height={VITRINE_PHOTOS.reunion.height}
+              sizes="(max-width: 900px) 100vw, 50vw"
+            />
+          </div>
+        </div>
+      </section>
 
-        <BtpExpertiseTerrain />
+      <section className="vt-section vt-section-gray">
+        <div className="vt-wrap">
+          <h2 className="vt-h2">Une lecture concrète du chantier.</h2>
+          <p className="vt-lead">
+            Plus de 20 ans d’expérience terrain au service de la préparation et du suivi de vos
+            travaux. Cette expérience porte sur le bâtiment, les travaux publics, les métrés, la
+            lecture de plans, les études de prix et la gestion de chantier.
+          </p>
+          <div className="vt-about-grid">
+            <article className="vt-offer">
+              <h3 className="vt-h3">Comprendre l’existant</h3>
+              <p className="vt-copy" style={{ marginTop: "0.8rem" }}>
+                Visite, relevés, métrés et lecture des contraintes d’exécution : accès, réseaux,
+                interfaces entre lots et points encore à confirmer.
+              </p>
+            </article>
+            <article className="vt-offer">
+              <h3 className="vt-h3">Préparer avant de consulter</h3>
+              <p className="vt-copy" style={{ marginTop: "0.8rem" }}>
+                Un descriptif clair, des quantités utiles et une estimation par corps d’état
+                permettent de comparer les entreprises sur le même périmètre.
+              </p>
+            </article>
+            <article className="vt-offer">
+              <h3 className="vt-h3">Suivre avec des documents</h3>
+              <p className="vt-copy" style={{ marginTop: "0.8rem" }}>
+                Réunions, comptes rendus, planning, dépenses et réserves : le suivi sert à décider
+                sur des faits datés, selon le contrat de mission.
+              </p>
+            </article>
+            <article className="vt-offer">
+              <h3 className="vt-h3">S’appuyer sur une plateforme métier</h3>
+              <p className="vt-copy" style={{ marginTop: "0.8rem" }}>
+                Les études, budgets, plannings et documents de suivi sont structurés dans une
+                plateforme propriétaire, pour garder une vision claire du projet.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
 
-        <BtpCtaBand
-          title="Échanger sur votre besoin opérationnel ?"
-          ctaHref="/demande-de-devis?besoin=conducteur_travaux"
-          ctaLabel="Demander un conducteur de travaux"
-        />
-      </main>
-      <MarketingSiteFooter />
-    </div>
+      <section className="vt-section">
+        <div className="vt-wrap">
+          <h2 className="vt-h2">Une relation de proximité.</h2>
+          <p className="vt-lead">
+            Basés à Guyancourt, nous intervenons dans les Yvelines et en Île-de-France. Chaque
+            mission commence par un échange sur le bien, l’objectif et le calendrier.
+          </p>
+          <p className="vt-copy" style={{ marginTop: "1.2rem" }}>
+            BeWork est une marque de {VITRINE_EDITOR}. Les informations juridiques de l’éditeur
+            figurent dans les mentions légales. BeWork n’intervient pas comme cabinet
+            d’architecture.
+          </p>
+          <div className="vt-actions">
+            <Link className="vt-btn" href="/demande-de-devis">
+              Présenter mon projet
+            </Link>
+            <Link className="vt-link" href="/mentions-legales">
+              Mentions légales ›
+            </Link>
+          </div>
+        </div>
+      </section>
+    </VitrineShell>
   );
 }

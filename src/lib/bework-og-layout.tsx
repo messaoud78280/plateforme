@@ -1,7 +1,7 @@
 /** Mise en page partagée pour opengraph-image (racine, blog, landings). */
 export function BeWorkOgLayout({
   title,
-  subtitle = "Assistance technique et administrative BTP · France, Belgique, Suisse, Luxembourg",
+  subtitle = "Bureau d’études & maîtrise d’œuvre · Yvelines et Île-de-France",
   kicker = "BeWork",
 }: {
   title: string;

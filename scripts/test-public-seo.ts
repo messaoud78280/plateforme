@@ -1,13 +1,15 @@
 import assert from "node:assert/strict";
 import sitemap from "../src/app/sitemap";
 import robots from "../src/app/robots";
-import { BTP_SEO_PAGES } from "../src/lib/bework-btp-services";
+import { VITRINE_OFFERS } from "../src/lib/vitrine/offers";
+import { VITRINE_PUBLIC_PATHS } from "../src/lib/vitrine/site";
 import {
   isBeworkFormationBtpAllowlisted,
   isBeworkFormationCommercialPath,
   isBeworkV3ConfidentialPath,
   resolveLegacyMarketingRedirect,
 } from "../src/lib/bework-v3-public-gate";
+import { isVitrineGonePath, resolveVitrineRedirect } from "../src/lib/vitrine/redirects";
 import { getIndexNowPriorityUrls } from "../src/lib/seo-ai-discovery";
 import { SITE_URL } from "../src/lib/site";
 
@@ -31,10 +33,10 @@ assert.ok(
 
 for (const required of [
   "/",
-  "/conduite-de-travaux",
-  "/equipes-tp-vrd",
-  "/ingenierie-et-marches-btp",
-  "/formation-professionnelle-btp",
+  "/maitrise-oeuvre",
+  "/estimation-travaux",
+  "/estimation-travaux-avant-achat",
+  "/maitre-oeuvre-yvelines",
   "/demande-de-devis",
 ]) {
   assert.ok(
@@ -43,6 +45,12 @@ for (const required of [
     `Sitemap doit inclure ${required}`,
   );
 }
+
+assert.equal(
+  sitemapUrls.some((url) => url.includes("conduite-de-travaux") || url.includes("formation") || url.includes("equipes-tp-vrd")),
+  false,
+  "Le sitemap ne doit plus indexer les anciennes offres.",
+);
 
 const robotsConfig = robots();
 const robotsRules = Array.isArray(robotsConfig.rules)
@@ -59,12 +67,8 @@ for (const privatePath of ["/admin", "/dashboard", "/api/"]) {
   assert.ok(disallow.includes(privatePath), `${privatePath} doit être bloqué dans robots.txt.`);
 }
 
-const pageDescriptions = Object.values(BTP_SEO_PAGES).map((page) => page.description);
-assert.equal(
-  new Set(pageDescriptions).size,
-  pageDescriptions.length,
-  "Chaque page BTP_SEO_PAGES doit avoir une meta description unique.",
-);
+const pageDescriptions = Object.values(VITRINE_OFFERS).map((page) => page.description);
+assert.equal(new Set(pageDescriptions).size, pageDescriptions.length, "Descriptions uniques.");
 for (const description of pageDescriptions) {
   assert.ok(
     description.length >= 80 && description.length <= 170,
@@ -72,45 +76,23 @@ for (const description of pageDescriptions) {
   );
 }
 
-const pageTitles = Object.values(BTP_SEO_PAGES).map((page) =>
-  "absoluteTitle" in page && page.absoluteTitle ? page.absoluteTitle : page.title,
-);
-assert.equal(
-  new Set(pageTitles).size,
-  pageTitles.length,
-  "Chaque page BTP_SEO_PAGES doit avoir un title unique.",
-);
-
 assert.equal(isBeworkFormationCommercialPath("/formation"), true);
-assert.equal(isBeworkFormationCommercialPath("/formation-professionnelle-btp"), false);
-assert.equal(isBeworkFormationBtpAllowlisted("/formation-conducteur-de-travaux"), true);
-assert.equal(
-  resolveLegacyMarketingRedirect("/formation"),
-  "/formation-professionnelle-btp",
-);
-assert.equal(resolveLegacyMarketingRedirect("/pour-qui"), "/a-propos");
+assert.equal(isBeworkFormationBtpAllowlisted("/formation-conducteur-de-travaux"), false);
+assert.equal(isVitrineGonePath("/formation-professionnelle-btp"), true);
+assert.equal(isVitrineGonePath("/organisme-formation"), true);
+assert.equal(resolveVitrineRedirect("/conduite-de-travaux"), "/maitrise-oeuvre");
+assert.equal(resolveVitrineRedirect("/equipes-tp-vrd"), "/terrassement-vrd");
 assert.equal(resolveLegacyMarketingRedirect("/tarifs"), "/demande-de-devis");
 assert.equal(resolveLegacyMarketingRedirect("/faq"), "/contact");
-assert.equal(
-  resolveLegacyMarketingRedirect("/essayer"),
-  "/formation-professionnelle-btp",
-);
-assert.equal(resolveLegacyMarketingRedirect("/essayer/confirmation"), "/contact");
-assert.equal(resolveLegacyMarketingRedirect("/notre-facon-de-travailler"), "/notre-methode");
 assert.equal(isBeworkV3ConfidentialPath("/programmes/programme-bework-7h.pdf"), true);
-assert.equal(isBeworkV3ConfidentialPath("/programmes/programme-bework-14h.pdf"), true);
-assert.equal(isBeworkFormationCommercialPath("/essayer"), true);
 
 const indexNow = getIndexNowPriorityUrls();
-assert.ok(
-  indexNow.some((u) => u.endsWith("/conduite-de-travaux")),
-  "IndexNow doit prioriser la conduite de travaux.",
-);
-assert.ok(
-  indexNow.some((u) => u.endsWith("/equipes-tp-vrd")),
-  "IndexNow doit prioriser les équipes TP/VRD.",
-);
+assert.ok(indexNow.some((u) => u.endsWith("/maitrise-oeuvre")));
+assert.ok(indexNow.some((u) => u.endsWith("/maitre-oeuvre-yvelines")));
+assert.equal(indexNow.some((u) => u.endsWith("/conduite-de-travaux")), false);
+
+assert.ok(VITRINE_PUBLIC_PATHS.includes("/dashboard") === false);
 
 console.info(
-  `SEO public BTP : ${sitemapEntries.length} URLs, ${Object.keys(BTP_SEO_PAGES).length} pages meta, IndexNow ${indexNow.length} URLs.`,
+  `SEO public vitrine : ${sitemapEntries.length} URLs, ${Object.keys(VITRINE_OFFERS).length} pages offre, IndexNow ${indexNow.length} URLs.`,
 );

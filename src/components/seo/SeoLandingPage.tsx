@@ -79,31 +79,30 @@ export function SeoLandingPage({
           <div className="mt-14 rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
             <h2 className="font-heading text-[1.35rem] font-bold leading-snug text-black md:text-2xl">Passer à l’action</h2>
             <p className="mt-3 text-base leading-relaxed text-slate-700">
-              BeWork accompagne les entreprises du BTP : conduite de travaux
-              externalisée, équipes TP/VRD en régie, ingénierie et formation sur
-              chantier. Décrivez votre besoin pour une proposition sur devis.
+              BeWork étudie, estime, organise et suit vos travaux, de l’étude à la
+              réception. Présentez votre projet pour une proposition d’honoraires.
             </p>
             <div className={`mt-6 ${CTA_GROUP}`}>
               <Link href="/demande-de-devis" className={CTA_PRIMARY}>
-                Demander un devis
+                Étudier mon projet
               </Link>
-              <Link href="/conduite-de-travaux" className={CTA_SECONDARY}>
-                Conduite de travaux
+              <Link href="/maitrise-oeuvre" className={CTA_SECONDARY}>
+                Nos missions
               </Link>
-              <Link href="/equipes-tp-vrd" className={CTA_SOFT}>
-                Équipes TP/VRD
+              <Link href="/estimation-travaux" className={CTA_SOFT}>
+                Estimation des travaux
               </Link>
-              <Link href="/formation-professionnelle-btp" className={CTA_SECONDARY}>
-                Formation BTP
+              <Link href="/contact" className={CTA_SECONDARY}>
+                Contact
               </Link>
             </div>
             <p className="mt-5 text-sm text-slate-600">
-              <Link href="/contact" className="font-semibold text-[#1d4ed8] underline underline-offset-2 hover:text-[#1e40af]">
+              <Link href="/contact" className="font-semibold text-[#0066CC] underline underline-offset-2 hover:text-[#1d1d1f]">
                 Poser une question
               </Link>
               {" · "}
-              <Link href="/connexion" className="font-semibold text-[#1d4ed8] underline underline-offset-2 hover:text-[#1e40af]">
-                Accès privé
+              <Link href="/connexion" className="font-semibold text-[#0066CC] underline underline-offset-2 hover:text-[#1d1d1f]">
+                Accès plateforme
               </Link>
             </p>
           </div>

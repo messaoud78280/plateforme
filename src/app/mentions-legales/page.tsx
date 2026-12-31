@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SeoLandingPage } from "@/components/seo/SeoLandingPage";
+import { VitrineLegalPage } from "@/components/vitrine/VitrineLegalPage";
 import { PLAUSIBLE_EVENTS, plausibleTrackProps } from "@/lib/plausible";
 import { absoluteUrl } from "@/lib/site";
 
@@ -33,8 +33,7 @@ export const metadata: Metadata = {
 
 export default function MentionsLegalesPage() {
   return (
-    <SeoLandingPage
-      description="Informations légales relatives à l’éditeur du site BeWork, société OFC CREATION D’ENTREPRISE."
+    <VitrineLegalPage
       h1="Mentions légales"
       intro={
         <>
@@ -42,10 +41,6 @@ export default function MentionsLegalesPage() {
           l’éditeur du site BeWork.
         </>
       }
-      breadcrumbItems={[
-        { name: "Accueil", href: "/" },
-        { name: "Mentions légales", href: path },
-      ]}
     >
       <h2>1. Éditeur du site</h2>
       <p>Le site BeWork est édité par&nbsp;:</p>
@@ -73,9 +68,7 @@ export default function MentionsLegalesPage() {
         (certificat n°&nbsp;520911-1, délivré par CERTIFOPAC). Validité indiquée sur le
         certificat&nbsp;: du 16&nbsp;janvier&nbsp;2025 au 15&nbsp;janvier&nbsp;2028, sous
         réserve de la surveillance du cycle de certification.{" "}
-        <Link href="/organisme-formation" className="font-medium text-[#1d4ed8] underline-offset-2 hover:underline">
-          En savoir plus sur l’organisme de formation
-        </Link>
+        Cette mention réglementaire ne constitue pas une offre commerciale de formation sur ce site
         .
       </p>
       <p className="text-sm text-slate-600">
@@ -141,6 +134,6 @@ export default function MentionsLegalesPage() {
 
       <h2>7. Droit applicable</h2>
       <p>Le présent site est soumis au droit français.</p>
-    </SeoLandingPage>
+    </VitrineLegalPage>
   );
 }

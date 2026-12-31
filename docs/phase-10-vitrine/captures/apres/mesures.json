@@ -1,0 +1,303 @@
+{
+  "measures": [
+    {
+      "page": "accueil",
+      "width": 390,
+      "viewport": {
+        "w": 390,
+        "h": 900
+      },
+      "header": {
+        "w": 390,
+        "h": 83.56
+      },
+      "logo": {
+        "w": 187.19,
+        "h": 56.8
+      },
+      "signature": {
+        "text": "Bureau d’études& Maîtrise d’œuvreMaîtrise d’œuvreEstimer. Organiser. Piloter.Études & suivi",
+        "w": 0,
+        "h": 0
+      },
+      "cta": {
+        "text": "Étudier mon projet→",
+        "w": 0,
+        "h": 0,
+        "color": "rgb(255, 255, 255)",
+        "bg": "rgb(0, 102, 204)"
+      },
+      "h1": {
+        "text": "Vos travaux maîtrisés,\nde la première estimation à la réception.",
+        "size": "32.8px",
+        "w": 358,
+        "h": 106
+      },
+      "overflowX": false,
+      "scrollWidth": 390,
+      "clientWidth": 390
+    },
+    {
+      "page": "accueil",
+      "width": 430,
+      "viewport": {
+        "w": 430,
+        "h": 900
+      },
+      "header": {
+        "w": 430,
+        "h": 83.56
+      },
+      "logo": {
+        "w": 206.39,
+        "h": 56.8
+      },
+      "signature": {
+        "text": "Bureau d’études& Maîtrise d’œuvreMaîtrise d’œuvreEstimer. Organiser. Piloter.Études & suivi",
+        "w": 0,
+        "h": 0
+      },
+      "cta": {
+        "text": "Étudier mon projet→",
+        "w": 0,
+        "h": 0,
+        "color": "rgb(255, 255, 255)",
+        "bg": "rgb(0, 102, 204)"
+      },
+      "h1": {
+        "text": "Vos travaux maîtrisés,\nde la première estimation à la réception.",
+        "size": "32.8px",
+        "w": 398,
+        "h": 106
+      },
+      "overflowX": false,
+      "scrollWidth": 430,
+      "clientWidth": 430
+    },
+    {
+      "page": "accueil",
+      "width": 768,
+      "viewport": {
+        "w": 768,
+        "h": 900
+      },
+      "header": {
+        "w": 768,
+        "h": 106.78
+      },
+      "logo": {
+        "w": 280,
+        "h": 68
+      },
+      "signature": {
+        "text": "Maîtrise d’œuvre Études & suivi",
+        "w": 145,
+        "h": 47
+      },
+      "cta": {
+        "text": "Étudier mon projet→",
+        "w": 0,
+        "h": 0,
+        "color": "rgb(255, 255, 255)",
+        "bg": "rgb(0, 102, 204)"
+      },
+      "h1": {
+        "text": "Vos travaux maîtrisés,\nde la première estimation à la réception.",
+        "size": "32.8px",
+        "w": 736,
+        "h": 71
+      },
+      "overflowX": false,
+      "scrollWidth": 768,
+      "clientWidth": 768
+    },
+    {
+      "page": "accueil",
+      "width": 1024,
+      "viewport": {
+        "w": 1024,
+        "h": 900
+      },
+      "header": {
+        "w": 1024,
+        "h": 108.36
+      },
+      "logo": {
+        "w": 304,
+        "h": 74.39
+      },
+      "signature": {
+        "text": "Maîtrise d’œuvre Études & suivi",
+        "w": 158,
+        "h": 51
+      },
+      "cta": {
+        "text": "Étudier mon projet→",
+        "w": 0,
+        "h": 0,
+        "color": "rgb(255, 255, 255)",
+        "bg": "rgb(0, 102, 204)"
+      },
+      "h1": {
+        "text": "Vos travaux maîtrisés,\nde la première estimation à la réception.",
+        "size": "36.352px",
+        "w": 476,
+        "h": 118
+      },
+      "overflowX": false,
+      "scrollWidth": 1024,
+      "clientWidth": 1024
+    },
+    {
+      "page": "accueil",
+      "width": 1236,
+      "viewport": {
+        "w": 1236,
+        "h": 900
+      },
+      "header": {
+        "w": 1236,
+        "h": 237.64
+      },
+      "logo": {
+        "w": 304,
+        "h": 74.39
+      },
+      "signature": {
+        "text": "Bureau d’études & Maîtrise d’œuvre Estimer. Organiser. Piloter.",
+        "w": 248,
+        "h": 76
+      },
+      "cta": {
+        "text": "Étudier mon projet→",
+        "w": 242,
+        "h": 52,
+        "color": "rgb(255, 255, 255)",
+        "bg": "rgb(0, 102, 204)"
+      },
+      "h1": {
+        "text": "Vos travaux maîtrisés,\nde la première estimation à la réception.",
+        "size": "43.878px",
+        "w": 540,
+        "h": 142
+      },
+      "overflowX": false,
+      "scrollWidth": 1236,
+      "clientWidth": 1236
+    },
+    {
+      "page": "accueil",
+      "width": 1280,
+      "viewport": {
+        "w": 1280,
+        "h": 900
+      },
+      "header": {
+        "w": 1280,
+        "h": 237.64
+      },
+      "logo": {
+        "w": 304,
+        "h": 74.39
+      },
+      "signature": {
+        "text": "Bureau d’études & Maîtrise d’œuvre Estimer. Organiser. Piloter.",
+        "w": 248,
+        "h": 79
+      },
+      "cta": {
+        "text": "Étudier mon projet→",
+        "w": 242,
+        "h": 52,
+        "color": "rgb(255, 255, 255)",
+        "bg": "rgb(0, 102, 204)"
+      },
+      "h1": {
+        "text": "Vos travaux maîtrisés,\nde la première estimation à la réception.",
+        "size": "45.44px",
+        "w": 540,
+        "h": 147
+      },
+      "overflowX": false,
+      "scrollWidth": 1280,
+      "clientWidth": 1280
+    },
+    {
+      "page": "accueil",
+      "width": 1440,
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      },
+      "header": {
+        "w": 1440,
+        "h": 237.64
+      },
+      "logo": {
+        "w": 304,
+        "h": 74.39
+      },
+      "signature": {
+        "text": "Bureau d’études & Maîtrise d’œuvre Estimer. Organiser. Piloter.",
+        "w": 384,
+        "h": 83
+      },
+      "cta": {
+        "text": "Étudier mon projet→",
+        "w": 242,
+        "h": 52,
+        "color": "rgb(255, 255, 255)",
+        "bg": "rgb(0, 102, 204)"
+      },
+      "h1": {
+        "text": "Vos travaux maîtrisés,\nde la première estimation à la réception.",
+        "size": "51.12px",
+        "w": 540,
+        "h": 221
+      },
+      "overflowX": false,
+      "scrollWidth": 1440,
+      "clientWidth": 1440
+    },
+    {
+      "page": "accueil",
+      "width": 1920,
+      "viewport": {
+        "w": 1920,
+        "h": 900
+      },
+      "header": {
+        "w": 1920,
+        "h": 237.64
+      },
+      "logo": {
+        "w": 304,
+        "h": 74.39
+      },
+      "signature": {
+        "text": "Bureau d’études & Maîtrise d’œuvre Estimer. Organiser. Piloter.",
+        "w": 504,
+        "h": 83
+      },
+      "cta": {
+        "text": "Étudier mon projet→",
+        "w": 242,
+        "h": 52,
+        "color": "rgb(255, 255, 255)",
+        "bg": "rgb(0, 102, 204)"
+      },
+      "h1": {
+        "text": "Vos travaux maîtrisés,\nde la première estimation à la réception.",
+        "size": "55.2px",
+        "w": 540,
+        "h": 238
+      },
+      "overflowX": false,
+      "scrollWidth": 1920,
+      "clientWidth": 1920
+    }
+  ],
+  "extras": {
+    "calcTotalAfter86000": "Coût global indicatif : 432 000 €"
+  }
+}

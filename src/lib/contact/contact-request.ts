@@ -3,6 +3,11 @@
  * Isolé pour tests sans appeler Brevo ni Prisma.
  */
 
+import {
+  isVitrineNeedId,
+  LEGACY_COMMERCIAL_NEED_IDS,
+} from "@/lib/vitrine/needs";
+
 export type ContactFormBody = {
   companyName?: string;
   contactName?: string;
@@ -35,6 +40,7 @@ export type NormalizedContactRequest = {
   formKind: string;
   isIdea: boolean;
   isBtpDevis: boolean;
+  isVitrineQualification: boolean;
   isTrainingInterest: boolean;
 };
 
@@ -86,7 +92,7 @@ export type ContactValidationResult =
   | { ok: false; error: string };
 
 export function validateContactBody(body: ContactFormBody): ContactValidationResult {
-  const companyName = String(body.companyName ?? "").trim();
+  const companyNameRaw = String(body.companyName ?? "").trim();
   const contactNameRaw = String(body.contactName ?? "").trim();
   const email = String(body.email ?? "").trim().toLowerCase();
   const phone = String(body.phone ?? "").trim();
@@ -95,8 +101,15 @@ export function validateContactBody(body: ContactFormBody): ContactValidationRes
     String(body.source ?? "homepage_contact_form").trim().slice(0, 120) ||
     "homepage_contact_form";
   const isIdea = formKind === "idea";
-  const isBtpDevis = formKind === "btp_devis" || source === "btp_devis_form";
-  const marketType = String(body.marketType ?? "").trim() || (isIdea || isBtpDevis ? "autre" : "");
+  const isVitrineQualification =
+    formKind === "vitrine_qualification" || source === "vitrine_qualification";
+  const isBtpDevis =
+    !isVitrineQualification && (formKind === "btp_devis" || source === "btp_devis_form");
+  const companyName =
+    companyNameRaw || (isVitrineQualification ? contactNameRaw : "");
+  const marketType =
+    String(body.marketType ?? "").trim() ||
+    (isIdea || isBtpDevis || isVitrineQualification ? "autre" : "");
   const tradeActivity = String(body.tradeActivity ?? "").trim();
   const mainNeed =
     String(body.mainNeed ?? "").trim() || (isIdea ? "ne_sais_pas_encore" : "");
@@ -109,27 +122,41 @@ export function validateContactBody(body: ContactFormBody): ContactValidationRes
   if (!companyName || !email || !marketType || !mainNeed) {
     return {
       ok: false,
-      error: isBtpDevis
-        ? "Entreprise, e-mail et prestation sont requis."
-        : "Nom / entreprise, email, type de marché et besoin principal sont requis.",
+      error: isVitrineQualification
+        ? "Nom, e-mail et accompagnement recherché sont requis."
+        : isBtpDevis
+          ? "Entreprise, e-mail et prestation sont requis."
+          : "Nom / entreprise, email, type de marché et besoin principal sont requis.",
     };
   }
 
-  if ((isIdea || isBtpDevis) && !rawMessage) {
+  if ((isIdea || isBtpDevis || isVitrineQualification) && !rawMessage) {
     return {
       ok: false,
-      error: isBtpDevis
-        ? "Décrivez votre chantier ou votre besoin."
+      error: isVitrineQualification || isBtpDevis
+        ? "Décrivez votre projet ou votre besoin."
         : "Décrivez votre besoin ou votre idée.",
     };
   }
 
-  if (isBtpDevis && !contactNameRaw) {
+  if ((isBtpDevis || isVitrineQualification) && !contactNameRaw) {
     return { ok: false, error: "Le nom du contact est requis." };
   }
 
-  if (isBtpDevis && !phone) {
+  if ((isBtpDevis || isVitrineQualification) && !phone) {
     return { ok: false, error: "Le téléphone est requis." };
+  }
+
+  if (isVitrineQualification) {
+    if ((LEGACY_COMMERCIAL_NEED_IDS as readonly string[]).includes(mainNeed)) {
+      return {
+        ok: false,
+        error: "Ce besoin n’est plus proposé. Choisissez une mission d’étude ou de maîtrise d’œuvre.",
+      };
+    }
+    if (!isVitrineNeedId(mainNeed)) {
+      return { ok: false, error: "L’accompagnement demandé n’est pas reconnu." };
+    }
   }
 
   if (!isValidContactEmail(email)) {
@@ -158,6 +185,7 @@ export function validateContactBody(body: ContactFormBody): ContactValidationRes
       formKind,
       isIdea,
       isBtpDevis,
+      isVitrineQualification,
       isTrainingInterest,
     },
   };

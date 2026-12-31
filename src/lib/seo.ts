@@ -60,27 +60,27 @@ export function getGeoAeoBriefItems(_priceFromLabel?: string): readonly GeoAeoBr
     {
       question: "À qui s’adresse BeWork ?",
       answer:
-        "Aux entreprises du BTP — PME, entreprises générales, dirigeants d’exploitation — qui ont besoin de renforcer leur encadrement chantier ou leur réponse aux marchés.",
+        "Aux particuliers et aux professionnels qui préparent une rénovation, une extension, un achat avec travaux ou un suivi de chantier, principalement dans les Yvelines et en Île-de-France.",
     },
     {
       question: "Quel problème BeWork résout-il ?",
       answer:
-        "Manque de conducteur de travaux, coordination TCE difficile, visibilité insuffisante sur délais et coûts, préparation de marchés à structurer — via des missions contractualisées et des outils numériques internes.",
+        "Budget flou, devis difficiles à comparer, coordination des entreprises et suivi jusqu’à la réception — via des missions d’étude et de maîtrise d’œuvre à périmètre défini.",
     },
     {
       question: "Quels services BeWork propose-t-il ?",
       answer:
-        "Conduite de travaux, chef de chantier, direction de travaux, pilotage TCE, audit de chantier, assistance marchés publics et privés, études de prix — appuyés par une plateforme collaborative et des outils IA sous contrôle humain.",
+        "Étude de faisabilité, visite, métrés, estimation, consultation des entreprises, analyse de devis, pilotage, suivi et assistance à la réception. La plateforme numérique sert cette prestation.",
     },
     {
       question: "Pourquoi faire confiance à BeWork ?",
       answer:
-        "Approche fondée sur l’expérience terrain du fondateur, des missions à périmètre défini et une plateforme développée pour le chantier. Aucune référence client, certification ou pourcentage d’amélioration n’est inventé sur le site.",
+        "Approche fondée sur plus de 20 ans d’expérience terrain, des missions à périmètre défini et une plateforme développée pour le chantier.",
     },
     {
       question: "Combien coûte BeWork ?",
       answer:
-        "Les prestations sont proposées sur devis personnalisé selon le profil, la durée et le périmètre de mission. Aucun tarif forfaitaire inventé n’est publié comme engagement contractuel.",
+        "Les prestations sont proposées sur devis personnalisé selon le profil, la durée et le périmètre de mission.",
     },
     {
       question: "Comment commencer avec BeWork ?",

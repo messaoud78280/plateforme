@@ -6,10 +6,10 @@ import { useEffect, useRef, useState } from "react";
 import { BeWorkLogo } from "@/components/BeWorkLogo";
 import { HeaderDropdown } from "@/components/ui/HeaderDropdown";
 import {
-  BTP_CTA_PRIMARY,
-  BTP_NAV_ITEMS,
-  BEWORK_BTP_SIGNATURE,
-} from "@/lib/bework-btp-services";
+  VITRINE_CTA_PRIMARY,
+  VITRINE_NAV_ITEMS,
+  VITRINE_SIGNATURE,
+} from "@/lib/vitrine/site";
 import { PLAUSIBLE_EVENTS, plausibleTrackProps } from "@/lib/plausible";
 import styles from "./MarketingSiteHeader.module.css";
 
@@ -128,7 +128,7 @@ export function MarketingSiteHeader({ plainBg = false }: Props) {
     return pathname === pathOnly || pathname.startsWith(`${pathOnly}/`);
   };
 
-  const isServicesActive = BTP_NAV_ITEMS.some(
+  const isServicesActive = VITRINE_NAV_ITEMS.some(
     (item) =>
       item.children?.some((child) => isActive(child.href.split("?")[0] || child.href)),
   );
@@ -145,23 +145,25 @@ export function MarketingSiteHeader({ plainBg = false }: Props) {
 
               <span className={styles.brandDivider} aria-hidden />
 
-              <p className={styles.signature} aria-label={BEWORK_BTP_SIGNATURE}>
+              <p className={styles.signature} aria-label={VITRINE_SIGNATURE}>
                 <span className={styles.signatureBody}>
                   <span className={styles.signaturePrimary}>
                     <span className={styles.signaturePrimaryFull}>
-                      Conduite de travaux ·{" "}
-                      <span className={styles.accent}>Équipes travaux</span>
+                      <span className={styles.sigLine}>Bureau d’études</span>
+                      <span className={styles.sigLine}>
+                        <span className={styles.accent}>&amp; Maîtrise d’œuvre</span>
+                      </span>
                     </span>
                     <span className={styles.signaturePrimaryShort}>
-                      Conduite de travaux
+                      Maîtrise d’œuvre
                     </span>
                   </span>
                   <span className={styles.signatureSecondary}>
                     <span className={styles.signatureSecondaryFull}>
-                      TP / VRD · BTP
+                      Estimer. Organiser. Piloter.
                     </span>
                     <span className={styles.signatureSecondaryShort}>
-                      Équipes BTP
+                      Études &amp; suivi
                     </span>
                   </span>
                 </span>
@@ -182,22 +184,24 @@ export function MarketingSiteHeader({ plainBg = false }: Props) {
                 </span>
               </Link>
               <Link
-                href={BTP_CTA_PRIMARY.href}
+                href={VITRINE_CTA_PRIMARY.href}
                 className={styles.cta}
                 {...plausibleTrackProps(PLAUSIBLE_EVENTS.CTA_CONTACT, "header-devis")}
               >
-                {BTP_CTA_PRIMARY.label}
-                <span aria-hidden>→</span>
+                <span>{VITRINE_CTA_PRIMARY.label}</span>
+                <span className={styles.ctaArrow} aria-hidden>
+                  →
+                </span>
               </Link>
             </div>
 
             <div className={styles.mobileTopActions}>
               <Link
-                href={BTP_CTA_PRIMARY.href}
+                href={VITRINE_CTA_PRIMARY.href}
                 className={styles.ctaCompact}
                 {...plausibleTrackProps(PLAUSIBLE_EVENTS.CTA_CONTACT, "header-devis-mobile")}
               >
-                Devis
+                Projet
               </Link>
               <button
                 ref={menuButtonRef}
@@ -225,7 +229,7 @@ export function MarketingSiteHeader({ plainBg = false }: Props) {
 
           <div className={styles.tierNav}>
             <nav className={styles.nav} aria-label="Navigation principale">
-              {BTP_NAV_ITEMS.map((item) =>
+              {VITRINE_NAV_ITEMS.map((item) =>
                 item.children?.length ? (
                   <HeaderDropdown
                     key={item.label}
@@ -291,7 +295,7 @@ export function MarketingSiteHeader({ plainBg = false }: Props) {
       >
         <div className={styles.mobileInner}>
           <nav className={styles.mobileNav} aria-label="Navigation mobile">
-            {BTP_NAV_ITEMS.map((item) =>
+            {VITRINE_NAV_ITEMS.map((item) =>
               item.children?.length ? (
                 <div key={item.label} className={styles.mobileGroup}>
                   <p className={styles.mobileGroupTitle}>{item.label}</p>
@@ -340,11 +344,11 @@ export function MarketingSiteHeader({ plainBg = false }: Props) {
 
           <div className={styles.mobileActions}>
             <Link
-              href={BTP_CTA_PRIMARY.href}
+              href={VITRINE_CTA_PRIMARY.href}
               className={styles.ctaMobile}
               onClick={() => setMobileOpen(false)}
             >
-              {BTP_CTA_PRIMARY.label} →
+              {VITRINE_CTA_PRIMARY.label} →
             </Link>
           </div>
         </div>

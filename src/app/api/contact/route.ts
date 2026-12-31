@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { labelBtpServiceNeed } from "@/lib/bework-btp-services";
+import { labelVitrineNeed } from "@/lib/vitrine/needs";
 import { labelMainNeed, labelMarketType, labelProjectStage } from "@/lib/contact-form-options";
 import {
   createIpRateLimiter,
@@ -57,9 +58,11 @@ export async function POST(request: NextRequest) {
       : `Étape : ${labelProjectStage(data.projectStage)}`
     : "";
   const message = [stageLine, data.rawMessage].filter(Boolean).join("\n\n").slice(0, 4000);
-  const needLabel = data.isBtpDevis
-    ? labelBtpServiceNeed(data.mainNeed)
-    : labelMainNeed(data.mainNeed);
+  const needLabel = data.isVitrineQualification
+    ? labelVitrineNeed(data.mainNeed)
+    : data.isBtpDevis
+      ? labelBtpServiceNeed(data.mainNeed)
+      : labelMainNeed(data.mainNeed);
 
   const createdAt = new Date();
   let requestId: string | null = null;
@@ -107,14 +110,18 @@ export async function POST(request: NextRequest) {
   <h1 style="color: #0f172a;">${
     data.isTrainingInterest
       ? "Nouvelle demande — formation professionnelle BTP"
-      : data.isBtpDevis
+      : data.isVitrineQualification
+        ? "Nouvelle demande d’étude / maîtrise d’œuvre"
+        : data.isBtpDevis
         ? "Nouvelle demande de devis BTP"
         : "Nouvelle demande de contact"
   }</h1>
   <p>${
     data.isTrainingInterest
       ? "Une entreprise a exprimé un besoin de formation professionnelle BTP (conduite de travaux, encadrement, TP/VRD, modes opératoires…)."
-      : data.isBtpDevis
+      : data.isVitrineQualification
+        ? "Une demande d’étude ou de maîtrise d’œuvre a été envoyée depuis la vitrine."
+        : data.isBtpDevis
         ? "Une demande de devis prestations BTP a été envoyée."
         : "Une demande a été envoyée depuis le formulaire BeWork."
   }</p>
@@ -166,7 +173,9 @@ export async function POST(request: NextRequest) {
         replyTo: data.email,
         subject: data.isTrainingInterest
           ? `[BeWork] Formation BTP – ${data.companyName} – ${data.contactName}`
-          : data.isBtpDevis
+          : data.isVitrineQualification
+            ? `[BeWork] Projet – ${needLabel} – ${data.contactName}`
+            : data.isBtpDevis
             ? `[BeWork] Devis BTP – ${needLabel} – ${data.companyName}`
             : `[BeWork] Demande de contact – ${data.companyName}`,
         html,

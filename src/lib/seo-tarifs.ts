@@ -10,16 +10,16 @@ export const TARIFS_PAGE_PATH = "/tarifs" as const;
 
 /** /tarifs est redirigé vers /demande-de-devis — métadonnées alignées BTP. */
 export const TARIFS_SEO_TITLE =
-  "Devis prestations BTP BeWork | Conduite de travaux & équipes";
+  "Proposition d’honoraires | Maîtrise d’œuvre BeWork";
 
 export const TARIFS_SEO_DESCRIPTION =
-  "Les prestations BeWork (conduite de travaux, équipes TP/VRD, ingénierie, formation) sont proposées sur devis après étude du besoin — Yvelines et Île-de-France.";
+  "Les missions BeWork d’étude, d’estimation, de consultation et de maîtrise d’œuvre sont proposées après étude du besoin — Yvelines et Île-de-France.";
 
 export const TARIFS_SEO_KEYWORDS = [
-  "devis conduite de travaux",
-  "tarif conducteur de travaux externalisé",
-  "devis équipe TP VRD",
-  "prestation BTP sur devis",
+  "proposition honoraires maîtrise d'œuvre",
+  "estimation travaux Yvelines",
+  "maître d'œuvre rénovation",
+  "prestation d'étude sur devis",
   ...SEO_KEYWORDS_PLATFORM_IA.slice(0, 6),
 ] as const;
 
@@ -28,8 +28,8 @@ export const TARIFS_H1 = "Prestations BeWork sur devis.";
 /** Section llms — plus de prix formation IA publics. */
 export function buildLlmsTarifsOffersSection(): string {
   return [
-    "- Prestations BeWork proposées **sur devis** après étude du besoin.",
-    "- Conduite de travaux externalisée, équipes TP/VRD en régie, ingénierie et formation BTP.",
+    "- Missions BeWork proposées **sur devis** après étude du besoin.",
+    "- Étude, estimation, consultation des entreprises, pilotage et suivi de travaux.",
     "- Demande : /demande-de-devis ou /contact.",
   ].join("\n");
 }

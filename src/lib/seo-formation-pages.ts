@@ -12,11 +12,7 @@ import {
   hreflangFrancophonieLanguages,
 } from "@/lib/seo";
 import { absoluteUrl, SITE_URL } from "@/lib/site";
-import {
-  BEWORK_COMPLETE_PRICE_EUR,
-  BEWORK_SESSION_PRICE_EUR,
-  TRAINING_OFFERS,
-} from "@/lib/bework-formation";
+import { TRAINING_OFFERS } from "@/lib/bework-formation";
 
 const OG_IMAGE = absoluteUrl("/opengraph-image");
 
@@ -167,53 +163,53 @@ export function beworkCourseJsonLd(overrides?: {
 export const SEO_PAGES = {
   home: {
     path: "/",
-    absoluteTitle: "BeWork | Conduite de travaux externalisée & ingénierie BTP",
+    absoluteTitle: "Maître d’œuvre dans les Yvelines (78) | BeWork",
     description:
-      "BeWork accompagne les entreprises du BTP : conduite de travaux externalisée, équipes TP/VRD en régie, ingénierie, marchés publics et formation sur chantier.",
+      "BeWork accompagne vos projets de rénovation et d’extension dans les Yvelines. Estimation des travaux, consultation des entreprises, pilotage et suivi de chantier.",
   },
   formation: {
     path: "/formation",
-    title: "Formation professionnelle BTP",
-    absoluteTitle: "Formation professionnelle BTP | BeWork",
+    title: "Offre retirée",
+    absoluteTitle: "Offre retirée | BeWork",
     description:
-      "Formations pratiques sur chantier pour conducteurs, chefs de chantier, chefs d’équipe TP/VRD et compagnons — offre BeWork en développement.",
+      "Cette ancienne page n’est plus proposée. BeWork intervient désormais en bureau d’études et maîtrise d’œuvre.",
   },
   demonstrations: {
     path: "/demonstrations",
-    title: "Méthode et outils de pilotage de chantier",
+    title: "Méthode et outils de suivi de travaux",
     description:
-      "Outils collaboratifs et méthode BeWork utilisés en interne pour préparer, suivre et documenter les missions de chantier BTP.",
+      "Outils collaboratifs et méthode BeWork utilisés pour préparer, suivre et documenter les missions d’étude et de maîtrise d’œuvre.",
   },
   pourQui: {
     path: "/pour-qui",
-    title: "Entreprises BTP accompagnées par BeWork",
+    title: "Particuliers et professionnels accompagnés par BeWork",
     description:
-      "BeWork s’adresse aux entreprises du BTP qui ont besoin de conduite de travaux externalisée, d’équipes TP/VRD en régie ou d’ingénierie.",
+      "BeWork accompagne les particuliers et les professionnels dans l’étude, l’estimation et le suivi de leurs projets de travaux.",
   },
   tarifs: {
     path: "/tarifs",
-    title: "Devis prestations BTP BeWork",
+    title: "Proposition d’honoraires BeWork",
     description:
-      "Les prestations BeWork (conduite de travaux, équipes TP/VRD, ingénierie, formation) sont proposées sur devis après étude du besoin.",
+      "Les missions BeWork d’étude, d’estimation, de consultation et de maîtrise d’œuvre sont proposées après étude du besoin.",
   },
   faq: {
     path: "/faq",
-    title: "FAQ — Prestations BTP BeWork",
+    title: "FAQ — Maîtrise d’œuvre BeWork",
     description:
-      "Questions fréquentes sur la conduite de travaux externalisée, les équipes TP/VRD en régie, l’ingénierie et la formation BTP BeWork.",
+      "Questions fréquentes sur le rôle du maître d’œuvre, l’estimation des travaux, la consultation des entreprises et le suivi de chantier.",
   },
   contact: {
     path: "/contact",
-    title: "Contact BeWork — Devis BTP",
+    title: "Contact maîtrise d’œuvre",
     description:
-      "Contactez BeWork pour une conduite de travaux, une équipe TP/VRD en régie, une assistance marchés ou une formation sur chantier.",
+      "Contactez BeWork pour une étude, une estimation ou un suivi de travaux dans les Yvelines et en Île-de-France.",
   },
   organismeFormation: {
     path: "/organisme-formation",
-    title: "Organisme de formation BeWork",
-    absoluteTitle: "Organisme de formation BeWork | Formation BTP",
+    title: "Offre retirée",
+    absoluteTitle: "Offre retirée | BeWork",
     description:
-      "Présentation de l’activité formation BeWork pour les entreprises du BTP. Aucune certification Qualiopi ni éligibilité CPF affirmée sans vérification.",
+      "Cette ancienne page n’est plus proposée. BeWork intervient désormais en bureau d’études et maîtrise d’œuvre.",
   },
 } as const;
 

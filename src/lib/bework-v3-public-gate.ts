@@ -1,7 +1,12 @@
 /**
- * Chemins publics legacy — confidentialité / migration SEO vers le site BTP.
+ * Chemins publics legacy — confidentialité / migration SEO vers la vitrine maîtrise d’œuvre.
  * Utilisé par proxy + robots — le contenu ne doit plus être servi comme offre commerciale.
  */
+
+import {
+  isVitrineGonePath,
+  resolveVitrineRedirect,
+} from "@/lib/vitrine/redirects";
 
 /** Ressources qui exposent outils, prompts, méthode ou stack. */
 export const BEWORK_V3_CONFIDENTIAL_PREFIXES = [
@@ -12,21 +17,15 @@ export const BEWORK_V3_CONFIDENTIAL_PREFIXES = [
   "/ressources/bework-maitrise-doeuvre",
   "/ressources/compte-rendu-chantier-guide-btp",
   "/ressources/pdf/",
-  /** Anciens programmes formation IA 7 h / 14 h. */
   "/programmes/",
 ] as const;
 
-/** Hubs ressources encore indexés — retirer du public indexable. */
 export const BEWORK_V3_LEGACY_RESOURCE_HUBS = [
   "/ressources",
   "/ressources/guides",
   "/ressources/tutos",
 ] as const;
 
-/**
- * Anciennes landings SaaS / BTP / formation commerciale.
- * Redirigées vers les nouvelles pages de prestations (ou l’accueil).
- */
 export const BEWORK_V3_LEGACY_BTP_PREFIXES = [
   "/services",
   "/assistant-travaux-",
@@ -56,10 +55,6 @@ export const BEWORK_V3_LEGACY_BTP_PREFIXES = [
   "/blog",
 ] as const;
 
-/**
- * Ancien funnel formation « créer avec l’IA » (hors silo BTP).
- * Les nouvelles pages `/formation-*` métier BTP restent indexables.
- */
 export const BEWORK_FORMATION_COMMERCIAL_EXACT = [
   "/formation",
   "/pour-qui",
@@ -68,39 +63,41 @@ export const BEWORK_FORMATION_COMMERCIAL_EXACT = [
   "/essayer",
   "/essayer/confirmation",
   "/notre-facon-de-travailler",
-] as const;
-
-export const BEWORK_FORMATION_COMMERCIAL_PREFIXES = [
-  "/demonstrations",
-] as const;
-
-/** Nouveau silo formation BTP — ne pas rediriger. */
-export const BEWORK_FORMATION_BTP_ALLOWLIST = [
   "/formation-professionnelle-btp",
   "/formation-conducteur-de-travaux",
   "/formation-chef-de-chantier",
   "/formation-chef-equipe-tp-vrd",
   "/formation-compagnons-chantier",
   "/formation-modes-operatoires-chantier",
+  "/organisme-formation",
 ] as const;
 
-/** Destinations 301/308 pour chemins legacy connus. */
+export const BEWORK_FORMATION_COMMERCIAL_PREFIXES = [
+  "/demonstrations",
+] as const;
+
+/** Ancien silo formation — plus allowlisté. */
+export const BEWORK_FORMATION_BTP_ALLOWLIST = [] as const;
+
 export const BEWORK_LEGACY_REDIRECT_MAP: Record<string, string> = {
   "/pilotage-travaux": "/pilotage-chantier",
-  "/reponse-appel-offres-btp": "/marches-publics-prives",
-  "/gestion-marche-public-btp": "/marches-publics-prives",
-  "/checklist-depot-appel-offres-btp": "/marches-publics-prives",
+  "/reponse-appel-offres-btp": "/consultation-entreprises",
+  "/gestion-marche-public-btp": "/consultation-entreprises",
+  "/checklist-depot-appel-offres-btp": "/consultation-entreprises",
   "/situation-travaux-btp": "/pilotage-chantier",
-  "/chantier-mal-suivi": "/conduite-de-travaux",
-  "/services": "/conduite-de-travaux",
-  "/formation": "/formation-professionnelle-btp",
+  "/chantier-mal-suivi": "/suivi-chantier",
+  "/services": "/maitrise-oeuvre",
+  "/formation": "/maitrise-oeuvre",
   "/pour-qui": "/a-propos",
   "/tarifs": "/demande-de-devis",
-  "/demonstrations": "/plateforme-ia",
+  "/demonstrations": "/notre-methode",
   "/faq": "/contact",
-  "/essayer": "/formation-professionnelle-btp",
+  "/essayer": "/demande-de-devis",
   "/essayer/confirmation": "/contact",
   "/notre-facon-de-travailler": "/notre-methode",
+  "/conduite-de-travaux": "/maitrise-oeuvre",
+  "/equipes-tp-vrd": "/terrassement-vrd",
+  "/ingenierie-et-marches-btp": "/bureau-etudes-batiment",
 };
 
 export function isBeworkV3ConfidentialPath(pathname: string): boolean {
@@ -125,12 +122,11 @@ export function isBeworkV3LegacyBtpPath(pathname: string): boolean {
 }
 
 export function isBeworkFormationBtpAllowlisted(pathname: string): boolean {
-  const p = pathname.toLowerCase().replace(/\/$/, "") || "/";
-  return BEWORK_FORMATION_BTP_ALLOWLIST.some((path) => p === path.toLowerCase());
+  void pathname;
+  return false;
 }
 
 export function isBeworkFormationCommercialPath(pathname: string): boolean {
-  if (isBeworkFormationBtpAllowlisted(pathname)) return false;
   const p = pathname.toLowerCase().replace(/\/$/, "") || "/";
   if (BEWORK_FORMATION_COMMERCIAL_EXACT.some((path) => p === path.toLowerCase())) {
     return true;
@@ -141,15 +137,15 @@ export function isBeworkFormationCommercialPath(pathname: string): boolean {
   });
 }
 
-/** Résout la destination de redirection pour un chemin legacy. */
 export function resolveLegacyMarketingRedirect(pathname: string): string {
+  const vitrine = resolveVitrineRedirect(pathname);
+  if (vitrine) return vitrine;
   const p = pathname.toLowerCase().replace(/\/$/, "") || "/";
-  if (isBeworkFormationBtpAllowlisted(p)) return p;
   if (BEWORK_LEGACY_REDIRECT_MAP[p]) return BEWORK_LEGACY_REDIRECT_MAP[p];
 
-  if (p.startsWith("/demonstrations")) return "/plateforme-ia";
+  if (p.startsWith("/demonstrations")) return "/notre-methode";
   if (p === "/formation" || p.startsWith("/formation/")) {
-    return "/formation-professionnelle-btp";
+    return "/maitrise-oeuvre";
   }
   if (p.startsWith("/assistant-travaux") || p.startsWith("/pilotage")) {
     return "/pilotage-chantier";
@@ -159,9 +155,11 @@ export function resolveLegacyMarketingRedirect(pathname: string): string {
     p.includes("marche-public") ||
     p.includes("chorus")
   ) {
-    return "/marches-publics-prives";
+    return "/consultation-entreprises";
   }
-  if (isBeworkV3LegacyBtpPath(pathname)) return "/conduite-de-travaux";
-  if (isBeworkFormationCommercialPath(pathname)) return "/";
+  if (isBeworkV3LegacyBtpPath(pathname)) return "/maitrise-oeuvre";
+  if (isBeworkFormationCommercialPath(pathname)) return "/maitrise-oeuvre";
   return "/";
 }
+
+export { isVitrineGonePath };

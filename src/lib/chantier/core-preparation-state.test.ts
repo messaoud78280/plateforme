@@ -137,11 +137,30 @@ console.log("  A planning absent: ok");
     currentStudyVersion: 4,
   });
   assert.equal(p.syncState, "A_JOUR");
-  assert.equal(p.displayLabel, "Prêt");
+  assert.equal(p.displayLabel, "Synchronisé");
+  assert.equal(p.executionReadiness, "SYNCED");
   assert.equal(p.secondaryLabel, "12 oct.");
   assert.equal(p.progressBucket, "done");
 }
-console.log("  B planning CURRENT aligné → Prêt: ok");
+console.log("  B planning CURRENT aligné → Synchronisé: ok");
+
+{
+  const p = evaluatePlanningCoreState({
+    plan: {
+      status: "CURRENT",
+      studyVersionAtGeneration: 4,
+      taskCount: 32,
+      readyCount: 8,
+      toValidateCount: 24,
+    },
+    currentStudyVersion: 4,
+  });
+  assert.equal(p.executionReadiness, "TO_COMPLETE");
+  assert.match(p.displayLabel, /À compléter/);
+  assert.equal(p.toValidateCount, 24);
+  assert.equal(p.workflowReady, true);
+}
+console.log("  B2 planning CURRENT incomplet → À compléter: ok");
 
 // --- Planning C CURRENT stale ---
 {

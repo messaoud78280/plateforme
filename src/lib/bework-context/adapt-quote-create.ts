@@ -22,6 +22,11 @@ import { getPrepStudyView, PrepError } from "@/lib/preparation/service";
 import { computeStudy } from "@/lib/preparation/engine/compute";
 import { displayUnit } from "@/lib/preparation/units";
 import { isPrepLineTransferable } from "@/lib/preparation/quote-bridge/description";
+import { canConfirmImportAttach } from "@/lib/chantier/business-integrity";
+import {
+  evaluateQuoteBundleAttach,
+  QuoteImportBindingError,
+} from "@/lib/commercial/chatgpt-bundle/import-binding";
 
 export const QUOTE_CREATE_INSTRUCTIONS = [
   "Tu es un copilote commercial chantier BTP. Tu proposes ; le professionnel décide.",
@@ -133,6 +138,13 @@ export type QuoteCreatePreviewResult = {
     linkedToMetre: number;
   };
   warnings: string[];
+  attachIntegrity?: {
+    overall: string;
+    requiresHumanConfirmation: boolean;
+    majorIncompatibility?: boolean;
+    findings: Array<{ code: string; title: string; status: string }>;
+    recommendedActions: string[];
+  };
 };
 
 function resolveQuoteQty(input: {
@@ -523,6 +535,17 @@ export async function previewQuoteCreateFromBundle(input: {
     );
   }
 
+  const attachDecision = await evaluateQuoteBundleAttach({
+    orgId: input.orgId,
+    projectId: input.projectId,
+    bundle: parsed.bundle,
+  });
+  if (attachDecision.requiresHumanConfirmation) {
+    warnings.push(
+      "Le JSON est métier incompatible avec le chantier ouvert. Créez un nouveau chantier ou confirmez explicitement après lecture des écarts.",
+    );
+  }
+
   let withPrice = 0;
   let zeroPrice = 0;
   let aiProposal = 0;
@@ -546,6 +569,17 @@ export async function previewQuoteCreateFromBundle(input: {
     quantityDrifts,
     priceSummary: { withPrice, zeroPrice, aiProposal, linkedToMetre },
     warnings,
+    attachIntegrity: {
+      overall: attachDecision.report.overall,
+      requiresHumanConfirmation: attachDecision.requiresHumanConfirmation,
+      majorIncompatibility: attachDecision.majorIncompatibility,
+      findings: attachDecision.report.findings.map((f) => ({
+        code: f.code,
+        title: f.title,
+        status: f.status,
+      })),
+      recommendedActions: attachDecision.recommendedActions,
+    },
   };
 }
 
@@ -564,6 +598,7 @@ const defaultSelection = (projectId: string): BundleImportSelection => ({
   primaryEmailOverride: null,
   projectId,
   forceDuplicate: true,
+  importIntent: "MODIFY_EXISTING_PROJECT",
 });
 
 /**
@@ -578,6 +613,8 @@ export async function commitQuoteCreateFromBundle(input: {
   studyId?: string | null;
   acceptQuantityDrifts?: boolean;
   allowDuplicate?: boolean;
+  confirmIncompatibleAttach?: boolean;
+  incompatibleAttachJustification?: string | null;
 }): Promise<{
   ok: true;
   quoteId: string;
@@ -594,6 +631,31 @@ export async function commitQuoteCreateFromBundle(input: {
     studyId: input.studyId,
     acceptQuantityDrifts: input.acceptQuantityDrifts,
   });
+
+  if (preview.attachIntegrity?.requiresHumanConfirmation) {
+    const parsedForAttach = parseBeworkQuoteBundle(input.raw);
+    if (!parsedForAttach.ok) {
+      throw Object.assign(new Error("JSON invalide"), { status: 422 });
+    }
+    const decision = await evaluateQuoteBundleAttach({
+      orgId: input.orgId,
+      projectId: input.projectId,
+      bundle: parsedForAttach.bundle,
+    });
+    const allowed = canConfirmImportAttach({
+      decision,
+      confirmIncompatibleAttach: input.confirmIncompatibleAttach,
+      justification: input.incompatibleAttachJustification,
+    });
+    if (!allowed.ok) {
+      throw new QuoteImportBindingError({
+        message: allowed.message,
+        code: allowed.code,
+        status: 409,
+        decision,
+      });
+    }
+  }
 
   if (preview.quantityDrifts.length && !input.acceptQuantityDrifts) {
     throw Object.assign(
@@ -687,7 +749,11 @@ export async function commitQuoteCreateFromBundle(input: {
       quoteId: quote.id,
       bundle: parsed.bundle,
       fingerprint: parsed.fingerprint,
-      selection: defaultSelection(input.projectId),
+      selection: {
+        ...defaultSelection(input.projectId),
+        confirmIncompatibleAttach: input.confirmIncompatibleAttach,
+        incompatibleAttachJustification: input.incompatibleAttachJustification,
+      },
     });
 
     // Relire lignes créées pour PrepQuoteLink

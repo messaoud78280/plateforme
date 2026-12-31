@@ -6,14 +6,16 @@ import { useEffect, useMemo, useState } from "react";
 import { ChevronRight, Layers, Plus } from "lucide-react";
 import { cn } from "@/lib/cn";
 import { Modal } from "@/components/ui/Modal";
+import type {
+  ChantierWorkflowStep,
+  ProjectWorkspace,
+  ScopeWorkspace,
+  UnscopedItem,
+} from "@/lib/chantier/project-workspace";
 import {
   codeFromScopeName,
   formatUnscopedHumanMessage,
-  type ChantierWorkflowStep,
-  type ProjectWorkspace,
-  type ScopeWorkspace,
-  type UnscopedItem,
-} from "@/lib/chantier/project-workspace";
+} from "@/lib/chantier/project-workspace-labels";
 import {
   buildPilotageTodos,
   computePilotageNextAction,

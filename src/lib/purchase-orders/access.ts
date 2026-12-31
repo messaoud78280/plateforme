@@ -34,14 +34,24 @@ export async function resolvePurchaseOrderOrgId(
 
   if (isClientRole(user) || isAgencyOrManager(user) || isAgent(user)) {
     const orgId = await ensureOrganizationForOwner(ownerId);
-    return orgId;
+    if (orgId) return orgId;
   }
 
   const membership = await prisma.organizationMember.findFirst({
-    where: { userId: user.id },
+    where: { userId: ownerId, status: "ACTIVE" },
     select: { organizationId: true },
   });
-  return membership?.organizationId ?? null;
+  if (membership?.organizationId) return membership.organizationId;
+
+  if (ownerId !== user.id) {
+    const own = await prisma.organizationMember.findFirst({
+      where: { userId: user.id, status: "ACTIVE" },
+      select: { organizationId: true },
+    });
+    return own?.organizationId ?? null;
+  }
+
+  return null;
 }
 
 export function isInternalPurchaseOrderActor(user: PurchaseOrderSessionUser): boolean {

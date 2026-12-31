@@ -10,6 +10,7 @@ import {
 } from "@/lib/commercial/chatgpt-bundle/commit";
 import type { BeworkQuoteBundleV1 } from "@/lib/commercial/chatgpt-bundle/types";
 import { prisma } from "@/lib/prisma";
+import { quoteImportBindingErrorResponse } from "@/lib/commercial/chatgpt-bundle/import-binding-http";
 
 export const runtime = "nodejs";
 
@@ -28,7 +29,7 @@ function defaultSelection(): BundleImportSelection {
     createClientIfMissing: true,
     primaryEmailOverride: null,
     projectId: null,
-    forceDuplicate: true,
+    forceDuplicate: false,
   };
 }
 
@@ -94,7 +95,7 @@ export async function POST(req: Request) {
     ...defaultSelection(),
     ...(body?.selection ?? {}),
     pricingMode: "REPLACE",
-    forceDuplicate: true,
+    forceDuplicate: body?.selection?.forceDuplicate === true,
   };
 
   if (selection.clientExternalOrgId) {
@@ -131,6 +132,8 @@ export async function POST(req: Request) {
     });
     return NextResponse.json(result);
   } catch (e) {
+    const binding = quoteImportBindingErrorResponse(e);
+    if (binding) return binding;
     const msg = e instanceof Error ? e.message : "Échec de création du devis";
     console.error("[chatgpt-bundle/create]", msg);
     return NextResponse.json({ error: msg }, { status: 400 });

@@ -69,7 +69,13 @@ const jsonOrNull = (v: unknown): Prisma.InputJsonValue | typeof Prisma.DbNull =>
 
 const numOrNull = (v: unknown): number | null => (v === null || v === undefined ? null : d(v));
 
-const asArray = <T>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
+const asArray = <T>(v: unknown): T[] => {
+  if (Array.isArray(v)) return v as T[];
+  if (v && typeof v === "object" && Array.isArray((v as { items?: unknown }).items)) {
+    return (v as { items: T[] }).items;
+  }
+  return [];
+};
 
 // ---------------------------------------------------------------------------
 // DTO

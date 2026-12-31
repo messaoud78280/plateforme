@@ -128,9 +128,13 @@ export function SiteVisitCreateClient({
     setClientName(c.name);
     setPhone(c.phone || primary?.phone || "");
     setEmail(primary?.email || "");
-    setAddress(c.address || "");
-    setZipCode(c.zipCode || "");
-    setCity(c.city || "");
+    // Un chantier lié conserve l’adresse du site : l’adresse de facturation
+    // du client ne doit pas écraser le lieu d’intervention.
+    if (!projectId) {
+      setAddress(c.address || "");
+      setZipCode(c.zipCode || "");
+      setCity(c.city || "");
+    }
     setClientQuery("");
   }
 

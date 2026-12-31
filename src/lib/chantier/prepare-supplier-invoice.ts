@@ -13,7 +13,7 @@ import {
 import {
   isRecordedSupplierInvoice,
   signedSupplierInvoiceHt,
-} from "@/lib/chantier/supplier-invoices";
+} from "@/lib/chantier/supplier-invoices-pure";
 
 export type PrefillLineInput = {
   designation: string;

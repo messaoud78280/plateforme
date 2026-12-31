@@ -31,6 +31,8 @@ Objectif : faire de BeWork une plateforme de conduite de travaux pour tous corps
 | **7.2** | Commit local + migration isolée PGlite + pré-prod | **Commit local — NO GO prod** | `docs/phase-7-2-preproduction.md` · migration isolée 15/15 |
 | **7.3** | Mise en production | **INTERROMPU — NO GO** | `docs/phase-7-3-mise-en-production.md` · backup non prouvable |
 | **8+** | Vagues P1–P4 | Bloqué | Après déblocage 7.3 (backup + migration + push) |
+| **9** | Intégrité métier transversale | **Livrée locale — pas de prod** | `docs/phase-9-integrite-metier-transversale.md` · règle `bework-evolution-continue.mdc` |
+| **9.1** | Consolidation, recette isolée et sécurisation | **Candidate locale — pas de prod** | Recette navigateur isolée · APPLY réparation isolée · TypeScript et build locaux |
 
 ---
 
@@ -151,3 +153,18 @@ Objectif : faire de BeWork une plateforme de conduite de travaux pour tous corps
 4. Tests fictifs + second chantier distinct.
 5. Mettre à jour ce journal et la doc concernée.
 6. Attendre validation humaine avant commit / push / prod.
+
+### 2026-12-30 — Phase 9 (locale)
+
+- Audit MOREL/MARTIN validé. Branche `phase-9-integrite-metier-transversale`.
+- Service d’intégrité, imports sans réutilisation silencieuse, indicateurs planning/hypothèses/supply, journal sensible.
+- Scripts dry-run uniquement. Aucune écriture production, aucun déploiement.
+- Règle permanente : `.cursor/rules/bework-evolution-continue.mdc`.
+
+### 2026-12-30 — Phase 9.1 (locale)
+
+- Écart 19 vs 6 : 19 = base production entière ; 6 = organisation URBAN. 0 archive. Aucune disparition.
+- Identités Option B des 6 chantiers URBAN : proposition seulement, `clientExternalOrgId` production toujours nul.
+- Imports ChatGPT idempotents ; création vs modification sans `projectId` distinguées ; incompatibilité majeure non contournable.
+- Recette navigateur sur restauration isolée. Réparation MOREL/MARTIN APPLY / UNDO / rollback simulé uniquement en isolé.
+- TypeScript PASS (heap 2048). Build local PASS (heap 3072). Aucune écriture production, aucun déploiement.

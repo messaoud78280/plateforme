@@ -67,4 +67,24 @@ assert.equal(presented.title, "Maison 120 m² — MOREL");
 assert.equal(presented.displayTitle, "Maison 120 m²");
 assert.equal(presented.clientLabel, "MOREL");
 
+const optionB = buildProjectPresentation({
+  title: "Recette Phase 9.1 — maison témoin",
+  client: {
+    name: "Compte portail interne",
+    company: "URBAN AMÉNAGEMENTS",
+    personType: "INTERNAL",
+    role: "AGENCE",
+    accessStatus: "ACTIVE",
+  },
+  assignedTo: null,
+  hostOrganizationName: "URBAN AMÉNAGEMENTS",
+  clientExternalOrg: {
+    id: "cli-recette-91",
+    name: "Client Recette Phase 9.1",
+    tradeName: null,
+  },
+});
+assert.equal(optionB.clientLabel, "Client Recette Phase 9.1");
+assert.notEqual(optionB.clientLabel, "URBAN AMÉNAGEMENTS");
+
 console.log("party-labels displayTitle tests OK");

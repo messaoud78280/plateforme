@@ -25,8 +25,16 @@ import {
   mergeNotes,
   primaryEmail,
 } from "@/lib/commercial/chatgpt-bundle/notes";
-import { mapChantierToProjectStatus } from "@/lib/chantier-lifecycle";
-import { ensureChantierFolders } from "@/lib/chantier-dossier/folders";
+import {
+  evaluateQuoteBundleAttach,
+  QuoteImportBindingError,
+  resolveQuoteImportProjectId,
+  type QuoteImportIntent,
+} from "@/lib/commercial/chatgpt-bundle/import-binding";
+import {
+  findQuoteByChatgptFingerprint,
+  withChatgptBundleImportLock,
+} from "@/lib/commercial/chatgpt-bundle/import-lock";
 
 export type BundleImportSelection = {
   importClient: boolean;
@@ -44,6 +52,10 @@ export type BundleImportSelection = {
   primaryEmailOverride: string | null;
   projectId: string | null;
   forceDuplicate: boolean;
+  /** Phase 9.2 — optionnel, rétrocompatible. */
+  importIntent?: QuoteImportIntent | null;
+  confirmIncompatibleAttach?: boolean;
+  incompatibleAttachJustification?: string | null;
 };
 
 export type BundleImportPreview = {
@@ -60,7 +72,17 @@ export type BundleImportPreview = {
     reason: string;
   }>;
   siteLabel: string | null;
-  projectMatches: Array<{ id: string; title: string; city: string | null }>;
+  projectMatches: Array<{
+    id: string;
+    title: string;
+    city: string | null;
+    siteAddress?: string | null;
+    integrityStatus?: string;
+    majorIncompatibility?: boolean;
+    integrityFindings?: Array<{ code: string; title: string; status: string }>;
+  }>;
+  /** Création par défaut — les correspondances restent des suggestions. */
+  defaultProjectAction?: "CREATE_NEW_PROJECT";
   lineCount: number;
   sectionCount: number;
   totalHt: number;
@@ -210,51 +232,26 @@ async function resolveProjectId(opts: {
   bundle: BeworkQuoteBundleV1;
   selection: BundleImportSelection;
   actorUserId: string;
+  incomingClientExternalOrgId?: string | null;
 }): Promise<string | null> {
-  if (!opts.selection.importSite) return null;
-  if (opts.selection.projectId) return opts.selection.projectId;
-
-  const title = siteTitle(opts.bundle);
-  const addr = siteAddressParts(opts.bundle);
-  if (!title && !addr.city && !addr.label) return null;
-
-  if (title) {
-    const existing = await prisma.project.findFirst({
-      where: {
-        organizationId: opts.orgId,
-        title: { equals: title, mode: "insensitive" },
-        ...(addr.city
-          ? { siteCity: { equals: addr.city, mode: "insensitive" } }
-          : {}),
-      },
-      select: { id: true },
-    });
-    if (existing) return existing.id;
-  }
-
-  const org = await prisma.organization.findFirst({
-    where: { id: opts.orgId },
-    select: { ownerUserId: true },
-  });
-  const clientUserId = org?.ownerUserId ?? opts.actorUserId;
-  const projectTitle = title || `Chantier ${addr.city || "import ChatGPT"}`;
-
-  const project = await prisma.project.create({
-    data: {
-      title: projectTitle,
-      clientId: clientUserId,
-      organizationId: opts.orgId,
-      siteAddress: addr.label,
-      siteCity: addr.city,
-      chantierStatus: "ETUDE",
-      status: mapChantierToProjectStatus("ETUDE"),
-      description: "Créé depuis import ChatGPT (bework_quote_bundle_v1).",
+  return resolveQuoteImportProjectId({
+    orgId: opts.orgId,
+    actorUserId: opts.actorUserId,
+    bundle: opts.bundle,
+    incomingClientExternalOrgId:
+      opts.incomingClientExternalOrgId ?? opts.selection.clientExternalOrgId,
+    selection: {
+      importSite: opts.selection.importSite,
+      projectId: opts.selection.projectId,
+      importIntent: opts.selection.importIntent,
+      confirmIncompatibleAttach: opts.selection.confirmIncompatibleAttach,
+      incompatibleAttachJustification:
+        opts.selection.incompatibleAttachJustification,
     },
-    select: { id: true },
   });
-  await ensureChantierFolders(project.id).catch(() => null);
-  return project.id;
 }
+
+export { QuoteImportBindingError };
 
 function siteAddressLabel(bundle: BeworkQuoteBundleV1): string | null {
   const addr = siteAddressParts(bundle);
@@ -287,6 +284,13 @@ export async function buildBundleImportPreview(opts: {
     alreadyImported = Boolean(
       quote?.internalNotes?.includes(`chatgptBundleHash:${fingerprint}`),
     );
+  } else {
+    alreadyImported = Boolean(
+      await findQuoteByChatgptFingerprint({
+        orgId: opts.orgId,
+        fingerprint,
+      }),
+    );
   }
 
   const city = siteAddressParts(bundle).city;
@@ -306,11 +310,51 @@ export async function buildBundleImportPreview(opts: {
                 : []),
             ],
           },
-          select: { id: true, title: true, siteCity: true },
+          select: {
+            id: true,
+            title: true,
+            siteCity: true,
+            siteAddress: true,
+          },
           take: 8,
           orderBy: { updatedAt: "desc" },
         })
       : [];
+
+  const projectMatchesWithIntegrity = await Promise.all(
+    projectMatches.map(async (p) => {
+      try {
+        const decision = await evaluateQuoteBundleAttach({
+          orgId: opts.orgId,
+          projectId: p.id,
+          bundle,
+        });
+        return {
+          id: p.id,
+          title: p.title,
+          city: p.siteCity,
+          siteAddress: p.siteAddress,
+          integrityStatus: decision.report.overall,
+          majorIncompatibility: decision.majorIncompatibility,
+          integrityFindings: decision.report.findings
+            .filter((f) => f.status !== "COHERENT")
+            .slice(0, 6)
+            .map((f) => ({
+              code: f.code,
+              title: f.title,
+              status: f.status,
+            })),
+        };
+      } catch {
+        return {
+          id: p.id,
+          title: p.title,
+          city: p.siteCity,
+          siteAddress: p.siteAddress,
+        };
+      }
+    }),
+  );
 
   // Totaux d’aperçu : TVA JSON si présente, sinon 20 uniquement pour l’estimation visuelle
   const defaultVat = bundle.quote.vatSuggestedRate;
@@ -355,11 +399,8 @@ export async function buildBundleImportPreview(opts: {
       reason: m.reason,
     })),
     siteLabel: siteAddressLabel(bundle),
-    projectMatches: projectMatches.map((p) => ({
-      id: p.id,
-      title: p.title,
-      city: p.siteCity,
-    })),
+    projectMatches: projectMatchesWithIntegrity,
+    defaultProjectAction: "CREATE_NEW_PROJECT",
     lineCount: totals.lineCount,
     sectionCount: bundle.sections.length,
     totalHt: totals.totalHt,
@@ -407,6 +448,27 @@ export async function commitBundleIntoQuote(opts: {
   createdLineIds: string[];
   createdSectionIds: string[];
   href: string;
+  action?: "imported" | "idempotent";
+}> {
+  return withChatgptBundleImportLock(opts.orgId, opts.fingerprint, () =>
+    commitBundleIntoQuoteLocked(opts),
+  );
+}
+
+async function commitBundleIntoQuoteLocked(opts: {
+  orgId: string;
+  userId: string;
+  quoteId: string;
+  bundle: BeworkQuoteBundleV1;
+  fingerprint: string;
+  selection: BundleImportSelection;
+}): Promise<{
+  ok: true;
+  batchId: string;
+  createdLineIds: string[];
+  createdSectionIds: string[];
+  href: string;
+  action?: "imported" | "idempotent";
 }> {
   const { bundle, selection, fingerprint } = opts;
 
@@ -419,6 +481,7 @@ export async function commitBundleIntoQuote(opts: {
       subject: true,
       defaultVatRate: true,
       currentVersionId: true,
+      projectId: true,
     },
   });
   if (!quote) throw new Error("Devis introuvable");
@@ -427,9 +490,14 @@ export async function commitBundleIntoQuote(opts: {
     !selection.forceDuplicate &&
     quote.internalNotes?.includes(`chatgptBundleHash:${fingerprint}`)
   ) {
-    throw new Error(
-      "Ce dossier semble avoir déjà été importé. Confirmez « Importer quand même » si besoin.",
-    );
+    return {
+      ok: true,
+      batchId: "idempotent",
+      createdLineIds: [],
+      createdSectionIds: [],
+      href: `/dashboard/devis-facturation/devis/${opts.quoteId}`,
+      action: "idempotent",
+    };
   }
 
   const batchId = randomBytes(8).toString("hex");
@@ -442,11 +510,23 @@ export async function commitBundleIntoQuote(opts: {
     selection,
   });
 
+  const boundProjectId = selection.projectId ?? quote.projectId ?? null;
+  const attachSelection: BundleImportSelection = {
+    ...selection,
+    projectId: boundProjectId,
+    importIntent: boundProjectId
+      ? selection.importIntent === "ADD_LOT"
+        ? "ADD_LOT"
+        : "MODIFY_DOCUMENT"
+      : selection.importIntent ?? "CREATE_NEW_PROJECT",
+  };
+
   const projectId = await resolveProjectId({
     orgId: opts.orgId,
     bundle,
-    selection,
+    selection: attachSelection,
     actorUserId: opts.userId,
+    incomingClientExternalOrgId: clientId,
   });
 
   const clientNotesParts: string[] = [];
@@ -608,6 +688,7 @@ export async function commitBundleIntoQuote(opts: {
     createdLineIds,
     createdSectionIds,
     href: `/dashboard/devis-facturation/devis/${opts.quoteId}`,
+    action: "imported",
   };
 }
 
@@ -628,9 +709,50 @@ export async function createQuoteFromChatgptBundle(opts: {
   createdLineIds: string[];
   createdSectionIds: string[];
   href: string;
+  action?: "created" | "idempotent";
+}> {
+  return withChatgptBundleImportLock(opts.orgId, opts.fingerprint, () =>
+    createQuoteFromChatgptBundleLocked(opts),
+  );
+}
+
+async function createQuoteFromChatgptBundleLocked(opts: {
+  orgId: string;
+  userId: string;
+  bundle: BeworkQuoteBundleV1;
+  fingerprint: string;
+  selection: BundleImportSelection;
+}): Promise<{
+  ok: true;
+  quoteId: string;
+  quoteNumber: string;
+  batchId: string;
+  createdLineIds: string[];
+  createdSectionIds: string[];
+  href: string;
+  action?: "created" | "idempotent";
 }> {
   const { createQuote } = await import("@/lib/commercial/quotes");
   const { bundle, selection } = opts;
+
+  if (!selection.forceDuplicate) {
+    const existing = await findQuoteByChatgptFingerprint({
+      orgId: opts.orgId,
+      fingerprint: opts.fingerprint,
+    });
+    if (existing) {
+      return {
+        ok: true,
+        quoteId: existing.id,
+        quoteNumber: existing.number,
+        batchId: "idempotent",
+        createdLineIds: [],
+        createdSectionIds: [],
+        href: `/dashboard/devis-facturation/devis/${existing.id}`,
+        action: "idempotent",
+      };
+    }
+  }
 
   const subject =
     bundle.quote.title?.trim() ||
@@ -658,6 +780,7 @@ export async function createQuoteFromChatgptBundle(opts: {
     bundle,
     selection,
     actorUserId: opts.userId,
+    incomingClientExternalOrgId: clientId,
   });
 
   const quote = await createQuote({
@@ -683,11 +806,12 @@ export async function createQuoteFromChatgptBundle(opts: {
     pricingMode: selection.importPricing ? "REPLACE" : selection.pricingMode,
     clientExternalOrgId: clientId,
     projectId,
+    importIntent: projectId ? "MODIFY_DOCUMENT" : selection.importIntent,
     createClientIfMissing: false,
     forceDuplicate: true,
   };
 
-  const committed = await commitBundleIntoQuote({
+  const committed = await commitBundleIntoQuoteLocked({
     orgId: opts.orgId,
     userId: opts.userId,
     quoteId: quote.id,
@@ -704,6 +828,7 @@ export async function createQuoteFromChatgptBundle(opts: {
     createdLineIds: committed.createdLineIds,
     createdSectionIds: committed.createdSectionIds,
     href: committed.href,
+    action: "created",
   };
 }
 

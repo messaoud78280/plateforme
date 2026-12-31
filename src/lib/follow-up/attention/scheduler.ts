@@ -53,6 +53,9 @@ export async function runAttentionEscalationScheduler(opts?: {
 
   const lock = await tryAcquireAttentionCronLock();
   if (!lock.acquired) {
+    if (lock.reason === "unavailable") {
+      console.error("[Attention scheduler] verrou indisponible — exécution reportée");
+    }
     const finished = new Date();
     console.info(
       JSON.stringify({

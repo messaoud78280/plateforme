@@ -81,6 +81,9 @@ export function ChatGptBundleImportModal({
   const [matchedClientId, setMatchedClientId] = useState<string | null>(null);
   const [primaryEmail, setPrimaryEmail] = useState<string | null>(null);
   const [projectId, setProjectId] = useState<string | null>(null);
+  const [confirmIncompatibleAttach, setConfirmIncompatibleAttach] = useState(false);
+  const [incompatibleAttachJustification, setIncompatibleAttachJustification] =
+    useState("");
   const [forceDuplicate, setForceDuplicate] = useState(false);
   const [mediaBusyKey, setMediaBusyKey] = useState<string | null>(null);
 
@@ -137,7 +140,7 @@ export function ChatGptBundleImportModal({
         setClientChoice("new");
         setMatchedClientId(null);
       }
-      setProjectId(p.projectMatches[0]?.id ?? null);
+      setProjectId(null);
       setPricingMode(hasExistingLines ? "ADD" : "ADD");
       setStep("preview");
     } catch {
@@ -227,9 +230,9 @@ export function ChatGptBundleImportModal({
 
   async function commit() {
     if (!bundle || !fingerprint) return;
-    if (!isCreate && preview?.alreadyImported && !forceDuplicate) {
+    if (preview?.alreadyImported && !forceDuplicate) {
       setErrorBanner(
-        "Ce dossier semble avoir déjà été importé. Confirmez « Importer quand même ».",
+        "Ce dossier a déjà été importé. Un nouvel envoi retrouvera le devis existant, sauf si vous cochez « Importer quand même ».",
       );
       return;
     }
@@ -247,7 +250,10 @@ export function ChatGptBundleImportModal({
             (clientChoice === "match" && !matchedClientId)),
         primaryEmailOverride: primaryEmail,
         projectId: sel.importSite ? projectId : null,
-        forceDuplicate: isCreate ? true : forceDuplicate,
+        importIntent: sel.importSite && projectId ? "MODIFY_EXISTING_PROJECT" : "CREATE_NEW_PROJECT",
+        confirmIncompatibleAttach,
+        incompatibleAttachJustification: incompatibleAttachJustification.trim() || null,
+        forceDuplicate,
       };
       const res = await fetch(commitUrl, {
         method: "POST",
@@ -646,14 +652,65 @@ export function ChatGptBundleImportModal({
                       onChange={(e) => setProjectId(e.target.value || null)}
                       className="mt-1 w-full rounded-md border border-slate-200 px-2 py-1.5 text-xs"
                     >
-                      <option value="">Créer / adresse seule (pas de rattachement)</option>
+                      <option value="">Créer un nouveau chantier</option>
                       {preview.projectMatches.map((p) => (
                         <option key={p.id} value={p.id}>
-                          Rattacher — {p.title}
+                          Suggestion — {p.title}
                           {p.city ? ` (${p.city})` : ""}
+                          {p.integrityStatus ? ` · ${p.integrityStatus}` : ""}
                         </option>
                       ))}
                     </select>
+                    <p className="mt-1 text-[11px] text-slate-500">
+                      Les correspondances par titre ou ville sont des suggestions.
+                      Aucun chantier n’est réutilisé sans choix explicite.
+                    </p>
+                    {projectId
+                      ? (() => {
+                          const match = preview.projectMatches.find((p) => p.id === projectId);
+                          if (!match?.integrityFindings?.length) return null;
+                          return (
+                            <div className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-2 py-1.5 text-[11px] text-amber-950">
+                              <p className="font-semibold">
+                                Écarts détectés ({match.integrityStatus})
+                              </p>
+                              <ul className="mt-1 list-disc pl-4">
+                                {match.integrityFindings.map((f) => (
+                                  <li key={f.code}>{f.title}</li>
+                                ))}
+                              </ul>
+                              {match.majorIncompatibility ? (
+                                <p className="mt-2 font-semibold text-red-800">
+                                  Incompatibilité majeure (client, adresse ou nature).
+                                  Créez un chantier indépendant. Aucune confirmation
+                                  générique ne peut rattacher cette opération.
+                                </p>
+                              ) : match.integrityStatus === "INCOMPATIBLE" ? (
+                                <div className="mt-2 space-y-1">
+                                  <label className="flex items-center gap-2">
+                                    <input
+                                      type="checkbox"
+                                      checked={confirmIncompatibleAttach}
+                                      onChange={(e) =>
+                                        setConfirmIncompatibleAttach(e.target.checked)
+                                      }
+                                    />
+                                    Je confirme explicitement ce rattachement incompatible
+                                  </label>
+                                  <input
+                                    value={incompatibleAttachJustification}
+                                    onChange={(e) =>
+                                      setIncompatibleAttachJustification(e.target.value)
+                                    }
+                                    placeholder="Justification (8 caractères min.)"
+                                    className="w-full rounded border border-amber-200 px-2 py-1"
+                                  />
+                                </div>
+                              ) : null}
+                            </div>
+                          );
+                        })()
+                      : null}
                   </div>
                 ) : null}
               </CategoryCard>
@@ -964,7 +1021,14 @@ export function ChatGptBundleImportModal({
             ) : (
               <button
                 type="button"
-                disabled={busy}
+                disabled={
+                  busy ||
+                  Boolean(
+                    projectId &&
+                      preview?.projectMatches.find((p) => p.id === projectId)
+                        ?.majorIncompatibility,
+                  )
+                }
                 onClick={() => void commit()}
                 className="rounded-lg bg-[#1e3a5f] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"
               >

@@ -198,6 +198,7 @@ export async function ensurePlanningSuivi(input: {
       siteCity: true,
       assignedToId: true,
       client: { select: { name: true, company: true } },
+      clientExternalOrg: { select: { name: true, tradeName: true } },
     },
   });
   if (!project) throw new Error("Chantier introuvable");
@@ -225,7 +226,11 @@ export async function ensurePlanningSuivi(input: {
       prepSchedulePlanId: plan.id,
       title: `Suivi — ${project.title}`.slice(0, 180),
       clientName:
-        (project.client.company || project.client.name || "").trim() || project.title,
+        (
+          project.clientExternalOrg?.tradeName ||
+          project.clientExternalOrg?.name ||
+          ""
+        ).trim() || "Client à renseigner",
       siteAddress: [project.siteAddress, project.siteCity].filter(Boolean).join(", ") || null,
       workObject: plan.title,
       status: firstStatus,

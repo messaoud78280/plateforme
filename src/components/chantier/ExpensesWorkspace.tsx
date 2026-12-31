@@ -22,7 +22,7 @@ import type {
   ExpensesView,
   ExpensesWorkspaceSummary,
 } from "@/lib/chantier/expenses-workspace";
-import { SUPPLIER_INVOICE_CATEGORY_LABELS } from "@/lib/chantier/supplier-invoices";
+import { SUPPLIER_INVOICE_CATEGORY_LABELS } from "@/lib/chantier/supplier-invoices-pure";
 
 function fmtHt(n: number) {
   return `${Math.round(n).toLocaleString("fr-FR")} €`;

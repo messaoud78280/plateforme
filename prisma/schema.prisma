@@ -1002,6 +1002,7 @@ model Organization {
   commercialLibraryNotes    CommercialLibraryNote[]
   commercialStatusEvents    CommercialStatusEvent[]
   commercialQuoteSnapshots  CommercialQuoteSnapshot[]
+  commercialInvoiceArchives CommercialInvoiceArchive[]
   commercialQuoteChatgptPatches CommercialQuoteChatgptPatch[]
   commercialProgressStatements CommercialProgressStatement[]
   commercialRetentionGuarantees CommercialRetentionGuarantee[]
@@ -4794,6 +4795,7 @@ model CommercialInvoice {
   withholdRetentions CommercialRetentionGuarantee[] @relation("RetentionSituationInvoice")
   settlementRetention CommercialRetentionGuarantee? @relation("RetentionSettlementInvoice")
   annualServiceIntervention AnnualServiceIntervention?
+  pdfArchive         CommercialInvoiceArchive?
 
   @@unique([organizationId, number])
   @@index([organizationId, status])
@@ -4801,6 +4803,30 @@ model CommercialInvoice {
   @@index([amendmentId])
   @@index([projectId])
   @@index([clientExternalOrgId])
+}
+
+/// PDF original d’une facture émise. Une ligne ARCHIVED n’est jamais écrasée.
+model CommercialInvoiceArchive {
+  id             String    @id @default(cuid())
+  organizationId String
+  invoiceId      String    @unique
+  status         String    @default("PENDING")
+  storageKey     String?
+  sha256         String?
+  mimeType       String    @default("application/pdf")
+  fileSize       Int?
+  archivedAt     DateTime?
+  attemptCount   Int       @default(0)
+  lastError      String?   @db.Text
+  lastAttemptAt  DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  invoice      CommercialInvoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, status])
+  @@index([sha256])
 }
 
 /// DF-5 — Situation de travaux (avancement ligne à ligne)

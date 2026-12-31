@@ -42,6 +42,9 @@ import {
   quoteWorkflowActionLabel,
 } from "@/lib/chantier/quote-workflow-status";
 import { isFeatureEnabled } from "@/lib/feature-flags";
+import { codeFromScopeName } from "@/lib/chantier/project-workspace-labels";
+
+export { codeFromScopeName, formatUnscopedHumanMessage } from "@/lib/chantier/project-workspace-labels";
 import {
   classifyFollowUpRelation,
   classifyPlanRelation,
@@ -300,20 +303,6 @@ export function suggestScopeNameFromText(text: string | null | undefined): strin
   return null;
 }
 
-export function codeFromScopeName(name: string): string {
-  const cleaned = name
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toUpperCase()
-    .replace(/[^A-Z0-9\s-]/g, " ")
-    .trim();
-  const words = cleaned.split(/[\s-]+/).filter(Boolean);
-  if (words.length === 0) return "LOT";
-  if (words.length === 1) return words[0]!.slice(0, 16);
-  const initials = words.map((w) => w[0]!).join("");
-  return (initials.length >= 2 ? initials : words[0]!).slice(0, 12);
-}
-
 /** Code stable pour une section de devis (« Lot 01 — … » → L01). */
 export function codeFromSectionTitle(title: string, fallbackIndex: number): string {
   const lotNum = title.match(/\bLot\s*0*(\d+)\b/i);
@@ -330,36 +319,6 @@ export function normalizeLotLabel(value: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
-}
-
-function humanUnscopedSummary(u: {
-  studies: number;
-  schedulePlans: number;
-  quotes: number;
-}): string | null {
-  const parts: string[] = [];
-  if (u.quotes === 1) parts.push("1 devis");
-  else if (u.quotes > 1) parts.push(`${u.quotes} devis`);
-  if (u.studies === 1) parts.push("1 métré");
-  else if (u.studies > 1) parts.push(`${u.studies} métrés`);
-  if (u.schedulePlans === 1) parts.push("1 planning");
-  else if (u.schedulePlans > 1) parts.push(`${u.schedulePlans} plannings`);
-  if (parts.length === 0) return null;
-  const total = u.quotes + u.studies + u.schedulePlans;
-  if (parts.length === 1) {
-    const singular = total === 1;
-    return `${parts[0]} de ce chantier ${singular ? "n’est" : "ne sont"} pas encore ${singular ? "rattaché" : "rattachés"} à un lot de travaux.`;
-  }
-  const last = parts.pop()!;
-  return `${parts.join(", ")} et ${last} de ce chantier ne sont pas encore rattachés à un lot de travaux.`;
-}
-
-export function formatUnscopedHumanMessage(u: {
-  studies: number;
-  schedulePlans: number;
-  quotes: number;
-}): string | null {
-  return humanUnscopedSummary(u);
 }
 
 function buildScopeCards(input: {

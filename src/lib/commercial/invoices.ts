@@ -695,6 +695,15 @@ export async function issueInvoice(orgId: string, invoiceId: string, actorUserId
     return next;
   });
 
+  void import("@/lib/commercial/invoice-archive")
+    .then(({ archiveIssuedInvoicePdf }) =>
+      archiveIssuedInvoicePdf({ orgId, invoiceId }),
+    )
+    .then((result) => {
+      if (!result.ok) console.error("Archive PDF facture:", result.error);
+    })
+    .catch((e) => console.error("Archive PDF facture:", e));
+
   void import("@/lib/ged/ingest-commercial-document")
     .then(({ ingestCommercialInvoiceToGed }) =>
       ingestCommercialInvoiceToGed({ invoiceId, addedById: actorUserId }),

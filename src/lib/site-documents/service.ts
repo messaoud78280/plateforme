@@ -273,6 +273,30 @@ export async function updateSiteDocument(input: {
       "Le document a changé pendant la modification — rechargez avant de réessayer.",
     );
   }
+
+  if (existing.status === "DRAFT" && nextStatus === "FINALIZED") {
+    const { archiveFinalizedSiteDocumentPdf } = await import(
+      "@/lib/site-documents/archive-final-pdf"
+    );
+    const archived = await archiveFinalizedSiteDocumentPdf({
+      orgId: input.orgId,
+      projectId: input.projectId,
+      docId: input.docId,
+    });
+    if ("error" in archived) {
+      await prisma.siteDocument.updateMany({
+        where: {
+          id: input.docId,
+          organizationId: input.orgId,
+          projectId: input.projectId,
+          status: "FINALIZED",
+        },
+        data: { status: "DRAFT", pdfStoragePath: null },
+      });
+      throw new SiteDocumentLifecycleError(archived.error, 400);
+    }
+  }
+
   return getSiteDocument(input.orgId, input.projectId, input.docId);
 }
 

@@ -5,7 +5,7 @@
 import {
   parseSupplierInvoiceCategory,
   type SupplierCostCategory,
-} from "@/lib/chantier/supplier-invoices";
+} from "@/lib/chantier/supplier-invoices-pure";
 
 export type { SupplierCostCategory };
 import { lineTotalHt } from "@/lib/purchase-orders/totals";

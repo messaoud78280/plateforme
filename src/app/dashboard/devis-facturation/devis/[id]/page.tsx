@@ -14,6 +14,7 @@ import { prisma } from "@/lib/prisma";
 import { loadAcceptedArchiveUi } from "@/lib/commercial/accepted-snapshot";
 import { ensureCommercialOrgSettings } from "@/lib/commercial/settings";
 import { d } from "@/lib/commercial/decimal";
+import { toClientPlain } from "@/lib/commercial/to-client-plain";
 import { VisitQuoteMeasurementsPanel } from "@/components/site-visits/VisitQuoteMeasurementsPanel";
 import { ChantierHierarchyNav } from "@/components/chantier/ChantierHierarchyNav";
 import { ChantierDossierNavHost } from "@/components/chantier/ChantierDossierNavHost";
@@ -163,7 +164,7 @@ export default async function DevisDetailPage({
         </div>
       ) : null}
       <QuoteEditor
-        initial={quote as never}
+        initial={toClientPlain(quote) as never}
         canEdit={canEdit}
         acceptedPdfAvailable={Boolean(archive?.snapshot)}
         minMarginPercent={minMarginPercent}

@@ -10,6 +10,7 @@ import {
 } from "@/lib/commercial/chatgpt-bundle/commit";
 import type { BeworkQuoteBundleV1 } from "@/lib/commercial/chatgpt-bundle/types";
 import { prisma } from "@/lib/prisma";
+import { quoteImportBindingErrorResponse } from "@/lib/commercial/chatgpt-bundle/import-binding-http";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -142,6 +143,8 @@ export async function POST(req: Request, ctx: Ctx) {
     });
     return NextResponse.json({ ...result });
   } catch (e) {
+    const binding = quoteImportBindingErrorResponse(e);
+    if (binding) return binding;
     const msg = e instanceof Error ? e.message : "Échec de l’import";
     console.error("[chatgpt-bundle/commit]", msg);
     return NextResponse.json({ error: msg }, { status: 400 });

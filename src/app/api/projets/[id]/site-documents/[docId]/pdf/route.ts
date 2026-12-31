@@ -5,6 +5,7 @@ import {
   getSiteDocument,
 } from "@/lib/site-documents/service";
 import { generatePpspsPdf, generateSiteReportPdf } from "@/lib/site-documents/pdf";
+import { readArchivedSiteDocumentPdf } from "@/lib/site-documents/archive-final-pdf";
 import type { PpspsPayload, SiteReportPayload } from "@/lib/site-documents/types";
 
 type Ctx = { params: Promise<{ id: string; docId: string }> };
@@ -29,8 +30,14 @@ export async function GET(_req: Request, ctx: Ctx) {
     status: document.status,
   };
 
+  const archived =
+    document.pdfStoragePath && document.status !== "DRAFT"
+      ? await readArchivedSiteDocumentPdf(document.pdfStoragePath)
+      : null;
+
   const bytes =
-    document.kind === "COMPTE_RENDU" || document.kind === "NOTICE"
+    archived ??
+    (document.kind === "COMPTE_RENDU" || document.kind === "NOTICE"
       ? generateSiteReportPdf({
           meta,
           payload: document.payloadJson as unknown as SiteReportPayload,
@@ -38,7 +45,7 @@ export async function GET(_req: Request, ctx: Ctx) {
       : generatePpspsPdf({
           meta,
           payload: document.payloadJson as unknown as PpspsPayload,
-        });
+        }));
 
   const filename = `${document.number}.pdf`.replace(/[^\w.-]+/g, "_");
   return new NextResponse(Buffer.from(bytes), {

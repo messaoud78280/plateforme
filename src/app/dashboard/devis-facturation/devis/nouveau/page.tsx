@@ -7,13 +7,19 @@ import { prisma } from "@/lib/prisma";
 import { CreateQuoteForm } from "@/components/commercial/CreateQuoteForm";
 import { ensureCommercialOrgSettings } from "@/lib/commercial/settings";
 import { d } from "@/lib/commercial/decimal";
+import { resolveQuoteCreatePrefill } from "@/lib/commercial/quote-create-prefill";
 
 export const dynamic = "force-dynamic";
 
-export default async function NouveauDevisPage() {
+export default async function NouveauDevisPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ projectId?: string }>;
+}) {
   const session = await requireCommercialSession(
     "/dashboard/devis-facturation/devis/nouveau",
   );
+  const sp = await searchParams;
   const orgId = await resolveCommercialOrgId(session.user);
   if (!orgId) redirect("/dashboard/devis-facturation");
 
@@ -52,7 +58,13 @@ export default async function NouveauDevisPage() {
     }),
     prisma.project.findMany({
       where: { organizationId: orgId, archivedAt: null },
-      select: { id: true, title: true, siteAddress: true, siteCity: true },
+      select: {
+        id: true,
+        title: true,
+        siteAddress: true,
+        siteCity: true,
+        clientExternalOrgId: true,
+      },
       orderBy: { updatedAt: "desc" },
       take: 80,
     }),
@@ -129,10 +141,43 @@ export default async function NouveauDevisPage() {
     linkedByProject.set(q.projectId, set);
   }
 
-  const projectsWithLinks = projects.map((p) => ({
-    ...p,
-    linkedClientIds: [...(linkedByProject.get(p.id) ?? [])],
-  }));
+  const requestedProjectId = sp.projectId?.trim() || "";
+  let projectRows = projects;
+  if (
+    requestedProjectId &&
+    !projectRows.some((p) => p.id === requestedProjectId)
+  ) {
+    const extra = await prisma.project.findFirst({
+      where: {
+        id: requestedProjectId,
+        organizationId: orgId,
+        archivedAt: null,
+      },
+      select: {
+        id: true,
+        title: true,
+        siteAddress: true,
+        siteCity: true,
+        clientExternalOrgId: true,
+      },
+    });
+    if (extra) projectRows = [extra, ...projectRows];
+  }
+
+  const projectsWithLinks = projectRows.map((p) => {
+    const linked = new Set(linkedByProject.get(p.id) ?? []);
+    if (p.clientExternalOrgId) linked.add(p.clientExternalOrgId);
+    return {
+      ...p,
+      linkedClientIds: [...linked],
+    };
+  });
+
+  const prefill = resolveQuoteCreatePrefill({
+    requestedProjectId,
+    projects: projectsWithLinks,
+    clientIds: clientsMapped.map((c) => c.id),
+  });
 
   const preparedByName =
     [session.user.name].filter(Boolean).join(" ").trim() ||
@@ -148,6 +193,8 @@ export default async function NouveauDevisPage() {
       defaultCurrency={settings.defaultCurrency}
       defaultPaymentTerms={settings.defaultPaymentTerms}
       preparedByName={preparedByName}
+      initialProjectId={prefill.projectId}
+      initialClientId={prefill.clientId}
     />
   );
 }

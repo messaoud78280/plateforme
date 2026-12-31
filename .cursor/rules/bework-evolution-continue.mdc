@@ -1,0 +1,24 @@
+---
+description: Philosophie BeWork — évolution continue, correction et non-régression
+alwaysApply: true
+---
+
+# BeWork | Évolution continue, correction et non-régression
+
+BeWork évolue en continu : améliorer, corriger et automatiser est encouragé. Toute évolution doit **préserver les acquis**, le **parcours métier**, la **communication ChatGPT** et la **préparation anticipée** des études (devis, planning, approvisionnements, y compris avant acceptation).
+
+## Principes
+
+- Préserver l’architecture fonctionnelle, l’ordre métier, les interfaces, les formats JSON et leur rétrocompatibilité, le multilots/multiphases, les validations déjà opérationnelles et l’identité commerciale Option B.
+- Privilégier des corrections **ciblées, additives et rétrocompatibles**. Aucune refonte générale ni suppression de fonctionnalité sans décision explicite.
+- Les nouveaux contrôles n’interviennent que si une **incohérence réelle** est détectée ou qu’une information **indispensable à l’action** manque. Un chantier cohérent ne reçoit pas de nouvelle étape obligatoire.
+- Avant modification : état de référence + tests de non-régression disponibles. Après modification : rejouer ces tests et indiquer les contrôles non réalisés.
+- Si une correction change l’ordre métier, l’architecture ou un comportement déjà validé : **suspendre uniquement cette correction** et présenter l’impact avant de poursuivre.
+- Ne jamais corriger silencieusement des données historiques. Diagnostic lecture seule, proposition réversible, aucune écriture production pendant les tests ou sans validation.
+- Distinguer anomalie corrigée, évolution, fonctionnalité préservée et changement de comportement. En fin de phase, fournir ce bilan.
+
+## Non-régression
+
+- Réutiliser les protections déjà livrées (IDs stables, `allowedTargetIds`, identité Option B, versions, snapshots).
+- Chaque évolution ajoute un test fictif, dont un second chantier distinct.
+- Aucun déploiement ni modification de données réelles sans validation humaine explicite.

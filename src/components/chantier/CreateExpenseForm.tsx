@@ -6,7 +6,7 @@ import {
   SUPPLIER_INVOICE_CATEGORIES,
   SUPPLIER_INVOICE_CATEGORY_LABELS,
   type SupplierCostCategory,
-} from "@/lib/chantier/supplier-invoices";
+} from "@/lib/chantier/supplier-invoices-pure";
 import { computeInvoiceVariance } from "@/lib/chantier/prepare-supplier-invoice";
 
 type ProjectOpt = { id: string; title: string };

@@ -6,7 +6,7 @@ import {
   SUPPLIER_INVOICE_CATEGORY_LABELS,
   type SupplierCostCategory,
   type SupplierInvoiceDto,
-} from "@/lib/chantier/supplier-invoices";
+} from "@/lib/chantier/supplier-invoices-pure";
 import {
   computeInvoiceVariance,
   type SupplierInvoicePrefill,

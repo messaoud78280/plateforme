@@ -17,6 +17,7 @@ import { buildQuoteImpactPoints } from "@/lib/site-visits/impact";
 import { buildVisitCompleteness, hasVisitConstraints } from "@/lib/site-visits/completeness";
 import { assessVisitQuoteReadiness } from "@/lib/site-visits/quote-readiness";
 import { syncSiteVisitAgenda } from "@/lib/site-visits/agenda-sync";
+import { applyCommercialBillingToVisitPrep } from "@/lib/site-visits/billing-from-client";
 import {
   parseCommercial,
   parseFindings,
@@ -504,7 +505,22 @@ export async function createSiteVisit(input: CreateSiteVisitInput) {
   const lots = (input.lots ?? []).map((x) => x.trim()).filter(Boolean);
   const zones = (input.zones ?? []).map((x) => x.trim()).filter(Boolean);
   const constraints = input.constraints ? normalizeConstraints(input.constraints) : null;
-  const prep = input.prep ? parseVisitPrep(input.prep) : null;
+  let prep = input.prep ? parseVisitPrep(input.prep) : null;
+  if (input.clientExternalOrgId) {
+    const commercial = await prisma.externalOrganization.findFirst({
+      where: {
+        id: input.clientExternalOrgId,
+        hostOrganizationId: input.organizationId,
+        type: { in: ["CLIENT_EXT", "CLIENT"] },
+      },
+      select: { address: true, zipCode: true, city: true },
+    });
+    prep = applyCommercialBillingToVisitPrep({
+      siteAddress,
+      prep,
+      commercial,
+    });
+  }
   const visit = await prisma.siteVisit.create({
     data: {
       organizationId: input.organizationId,

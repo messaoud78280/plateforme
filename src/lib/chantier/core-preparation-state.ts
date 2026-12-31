@@ -58,6 +58,14 @@ export type QuoteCoreState = {
   workflowReady: boolean;
 };
 
+export type PlanningExecutionReadiness =
+  | "ABSENT"
+  | "GENERATED"
+  | "SYNCED"
+  | "TO_COMPLETE"
+  | "READY_FOR_EXECUTION"
+  | "OBSOLETE";
+
 export type PlanningCoreState = {
   exists: boolean;
   planStatus: string | null;
@@ -71,6 +79,9 @@ export type PlanningCoreState = {
   workflowReady: boolean;
   /** Motif lisible (métré CTX-04 ou devis modifié). */
   syncHint: string | null;
+  executionReadiness: PlanningExecutionReadiness;
+  readyCount: number | null;
+  toValidateCount: number | null;
 };
 
 export type CorePreparationTriple = {
@@ -227,10 +238,16 @@ export function evaluatePlanningCoreState(input: {
     quoteUpdatedAt?: Date | string | null;
     quoteVersionAtGeneration?: number | null;
     currentQuoteVersion?: number | null;
+    taskCount?: number | null;
+    readyCount?: number | null;
+    toValidateCount?: number | null;
   } | null;
   archivedOnly?: boolean;
   currentStudyVersion: number | null | undefined;
 }): PlanningCoreState {
+  const readyCount = input.plan?.readyCount ?? null;
+  const toValidateCount = input.plan?.toValidateCount ?? null;
+
   if (
     !input.plan ||
     input.plan.status === "ARCHIVED" ||
@@ -248,6 +265,11 @@ export function evaluatePlanningCoreState(input: {
       progressBucket: "todo",
       workflowReady: false,
       syncHint: null,
+      executionReadiness: input.archivedOnly || input.plan?.status === "ARCHIVED"
+        ? "OBSOLETE"
+        : "ABSENT",
+      readyCount,
+      toValidateCount,
     };
   }
 
@@ -271,6 +293,9 @@ export function evaluatePlanningCoreState(input: {
       progressBucket: "progress",
       workflowReady: true,
       syncHint: null,
+      executionReadiness: "GENERATED",
+      readyCount,
+      toValidateCount,
     };
   }
 
@@ -288,9 +313,32 @@ export function evaluatePlanningCoreState(input: {
   const needsUpdate = syncState === "MODIFICATION_DISPONIBLE";
   const needsVerify = syncState === "A_VERIFIER";
 
-  let displayLabel = input.plan.status === "DRAFT" ? "En préparation" : "Prêt";
-  if (needsUpdate) displayLabel = "Modification disponible";
-  else if (needsVerify) displayLabel = "À vérifier";
+  let displayLabel = input.plan.status === "DRAFT" ? "En préparation" : "Synchronisé";
+  let executionReadiness: PlanningExecutionReadiness =
+    input.plan.status === "DRAFT" ? "GENERATED" : "SYNCED";
+  if (needsUpdate) {
+    displayLabel = "Modification disponible";
+    executionReadiness = "OBSOLETE";
+  } else if (needsVerify) {
+    displayLabel = "À vérifier";
+    executionReadiness = "SYNCED";
+  } else if (input.plan.status !== "DRAFT") {
+    if (toValidateCount != null && toValidateCount > 0) {
+      displayLabel = `À compléter · ${toValidateCount} tâche${toValidateCount > 1 ? "s" : ""} à valider`;
+      executionReadiness = "TO_COMPLETE";
+    } else if (
+      toValidateCount === 0 &&
+      (input.plan.taskCount ?? 0) > 0
+    ) {
+      displayLabel = "Prêt pour exécution";
+      executionReadiness = "READY_FOR_EXECUTION";
+    }
+  }
+
+  const countHint =
+    readyCount != null || toValidateCount != null
+      ? `${readyCount ?? "—"} prête(s) · ${toValidateCount ?? "—"} à valider`
+      : null;
 
   return {
     exists: true,
@@ -298,11 +346,14 @@ export function evaluatePlanningCoreState(input: {
     syncState,
     needsUpdate,
     displayLabel,
-    secondaryLabel: input.plan.startDateLabel ?? null,
+    secondaryLabel: countHint ?? input.plan.startDateLabel ?? null,
     // Progression Phase 1 : plan présent non-brouillon = done (86 % inchangé).
     progressBucket: input.plan.status === "DRAFT" ? "progress" : "done",
     workflowReady: true,
     syncHint: quoteOverridesStudy ? quoteDrift.hint : sync.hint,
+    executionReadiness,
+    readyCount,
+    toValidateCount,
   };
 }
 
@@ -332,6 +383,9 @@ export function evaluateCorePreparationTriple(input: {
     quoteUpdatedAt?: Date | string | null;
     quoteVersionAtGeneration?: number | null;
     currentQuoteVersion?: number | null;
+    taskCount?: number | null;
+    readyCount?: number | null;
+    toValidateCount?: number | null;
   } | null;
   planStudyVersion?: number | null;
   archivedOnly?: boolean;

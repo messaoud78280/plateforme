@@ -9,6 +9,7 @@ import { canModifyChantierProject } from "@/lib/chantier-dossier/access";
 import { prisma } from "@/lib/prisma";
 import { commitQuoteCreateFromBundle } from "@/lib/bework-context/adapt-quote-create";
 import { PrepError } from "@/lib/preparation/service";
+import { quoteImportBindingErrorResponse } from "@/lib/commercial/chatgpt-bundle/import-binding-http";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +39,8 @@ export async function POST(req: Request, ctx: Ctx) {
     studyId?: string;
     acceptQuantityDrifts?: boolean;
     allowDuplicate?: boolean;
+    confirmIncompatibleAttach?: boolean;
+    incompatibleAttachJustification?: string;
   };
   const raw = typeof body.raw === "string" ? body.raw : "";
   const expectedFp =
@@ -62,6 +65,11 @@ export async function POST(req: Request, ctx: Ctx) {
       studyId: typeof body.studyId === "string" ? body.studyId : null,
       acceptQuantityDrifts: body.acceptQuantityDrifts === true,
       allowDuplicate: body.allowDuplicate === true,
+      confirmIncompatibleAttach: body.confirmIncompatibleAttach === true,
+      incompatibleAttachJustification:
+        typeof body.incompatibleAttachJustification === "string"
+          ? body.incompatibleAttachJustification
+          : null,
     });
 
     return NextResponse.json({
@@ -72,6 +80,8 @@ export async function POST(req: Request, ctx: Ctx) {
       },
     });
   } catch (e) {
+    const binding = quoteImportBindingErrorResponse(e);
+    if (binding) return binding;
     if (e instanceof PrepError) {
       return NextResponse.json(
         { ok: false, error: e.message, issues: e.issues ?? [], code: "PREP_ERROR" },

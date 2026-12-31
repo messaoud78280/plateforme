@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { formatCreditsExpiryLabel } from "@/lib/credits-lifecycle";
+import { formatCreditsExpiryLabel } from "@/lib/credits-lifecycle-pure";
 import { CREDITS_VALIDITY_NOTICE } from "@/lib/subscription-plans";
 
 const PLAN_LABELS: Record<string, string> = {

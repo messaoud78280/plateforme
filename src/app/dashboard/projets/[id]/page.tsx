@@ -136,6 +136,9 @@ export default async function ProjetDetailPage({
           },
         },
         organization: { select: { name: true } },
+        clientExternalOrg: {
+          select: { id: true, name: true, tradeName: true, type: true },
+        },
         messages: {
           where: {
             ...projectMessageVisibilityWhere(session.user.id),
@@ -205,7 +208,7 @@ export default async function ProjetDetailPage({
     `[PROJECT PERF] shell project+missions+access: ${Date.now() - tShell}ms`,
   );
 
-  const [clientExtAccess, followUpClient, clientChannel] = await Promise.all([
+  const [clientExtAccess, followUpClient] = await Promise.all([
     prisma.projectAccess.findMany({
       where: {
         projectId: id,
@@ -218,12 +221,6 @@ export default async function ProjetDetailPage({
       where: { projectId: id, NOT: { status: "AVENANT" } },
       select: { clientName: true },
       orderBy: { createdAt: "asc" },
-    }),
-    prisma.projectChannel.findFirst({
-      where: { projectId: id, type: "CLIENT" },
-      select: {
-        externalOrganization: { select: { name: true, tradeName: true } },
-      },
     }),
   ]);
 
@@ -243,10 +240,8 @@ export default async function ProjetDetailPage({
     assignedTo: project.assignedTo,
     internalManager: project.internalManager,
     hostOrganizationName: project.organization?.name ?? null,
-    clientOrganizationName:
-      clientChannel?.externalOrganization?.tradeName ||
-      clientChannel?.externalOrganization?.name ||
-      null,
+    clientExternalOrg: project.clientExternalOrg,
+    clientOrganizationName: null,
     clientExtLabels: clientExtAccess.map(
       (a) => a.user.company?.trim() || a.user.name?.trim() || "",
     ),

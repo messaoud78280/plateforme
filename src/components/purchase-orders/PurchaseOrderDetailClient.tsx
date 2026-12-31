@@ -16,7 +16,7 @@ import type { PurchaseOrderStatus } from "@prisma/client";
 import { PurchaseOrderMessagerieLink } from "@/components/messagerie/MessagerieContextLinks";
 import { ContextBackButton } from "@/components/ui/ContextBackButton";
 import { SupplierInvoiceForm } from "@/components/chantier/SupplierInvoiceForm";
-import type { SupplierInvoiceDto } from "@/lib/chantier/supplier-invoices";
+import type { SupplierInvoiceDto } from "@/lib/chantier/supplier-invoices-pure";
 import { PurchaseCostCategorySelect } from "@/components/purchase-orders/PurchaseCostCategorySelect";
 import {
   derivePurchaseOrderInvoiceCategory,

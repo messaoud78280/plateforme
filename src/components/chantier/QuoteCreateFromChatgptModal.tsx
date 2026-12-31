@@ -42,6 +42,15 @@ export function QuoteCreateFromChatgptModal({
   const [warnings, setWarnings] = useState<string[]>([]);
   const [acceptQuantityDrifts, setAcceptQuantityDrifts] = useState(false);
   const [allowDuplicate, setAllowDuplicate] = useState(false);
+  const [attachIntegrity, setAttachIntegrity] = useState<{
+    overall: string;
+    requiresHumanConfirmation: boolean;
+    majorIncompatibility?: boolean;
+    findings: Array<{ code: string; title: string; status: string }>;
+  } | null>(null);
+  const [confirmIncompatibleAttach, setConfirmIncompatibleAttach] = useState(false);
+  const [incompatibleAttachJustification, setIncompatibleAttachJustification] =
+    useState("");
 
   const copyContext = useCallback(async () => {
     setBusy(true);
@@ -123,6 +132,13 @@ export function QuoteCreateFromChatgptModal({
       setPriceSummary(data.priceSummary as PriceSummary);
       setDrifts((data.quantityDrifts as QuoteCreateQuantityDrift[]) ?? []);
       setWarnings((data.warnings as string[]) ?? []);
+      setAttachIntegrity(
+        (data.attachIntegrity as {
+          overall: string;
+          requiresHumanConfirmation: boolean;
+          findings: Array<{ code: string; title: string; status: string }>;
+        } | null) ?? null,
+      );
       setSourcesFingerprint(data.sourcesFingerprint ?? sourcesFingerprint);
       setResolvedStudyId(data.studyId ?? resolvedStudyId);
       setStep("preview");
@@ -151,6 +167,8 @@ export function QuoteCreateFromChatgptModal({
           studyId: resolvedStudyId,
           acceptQuantityDrifts,
           allowDuplicate,
+          confirmIncompatibleAttach,
+          incompatibleAttachJustification,
         }),
       });
       const data = await res.json().catch(() => null);
@@ -317,6 +335,49 @@ export function QuoteCreateFromChatgptModal({
                 </div>
               ) : null}
 
+              {attachIntegrity?.majorIncompatibility ? (
+                <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[12.5px] text-red-950">
+                  <p className="font-semibold">
+                    Incompatibilité majeure avec le chantier ouvert
+                  </p>
+                  <ul className="mt-1 list-disc pl-4">
+                    {attachIntegrity.findings.map((f) => (
+                      <li key={f.code}>{f.title}</li>
+                    ))}
+                  </ul>
+                  <p className="mt-2">
+                    Client, adresse ou nature divergent. Créez un chantier
+                    indépendant. Une confirmation générique ne peut pas rattacher
+                    cette opération.
+                  </p>
+                </div>
+              ) : attachIntegrity?.requiresHumanConfirmation ? (
+                <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12.5px] text-amber-950">
+                  <p className="font-semibold">
+                    Incompatibilité métier avec le chantier ouvert ({attachIntegrity.overall})
+                  </p>
+                  <ul className="mt-1 list-disc pl-4">
+                    {attachIntegrity.findings.map((f) => (
+                      <li key={f.code}>{f.title}</li>
+                    ))}
+                  </ul>
+                  <label className="mt-2 flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={confirmIncompatibleAttach}
+                      onChange={(e) => setConfirmIncompatibleAttach(e.target.checked)}
+                    />
+                    Je confirme explicitement la création du devis sur ce chantier
+                  </label>
+                  <input
+                    value={incompatibleAttachJustification}
+                    onChange={(e) => setIncompatibleAttachJustification(e.target.value)}
+                    placeholder="Justification (8 caractères min.)"
+                    className="mt-1 w-full rounded border border-amber-200 px-2 py-1"
+                  />
+                </div>
+              ) : null}
+
               {preview.alreadyImported ? (
                 <label className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-[12.5px]">
                   <input
@@ -389,6 +450,7 @@ export function QuoteCreateFromChatgptModal({
                 type="button"
                 disabled={
                   busy ||
+                  Boolean(attachIntegrity?.majorIncompatibility) ||
                   (Boolean(preview?.alreadyImported) && !allowDuplicate) ||
                   (drifts.length > 0 && !acceptQuantityDrifts)
                 }

@@ -8,7 +8,7 @@ import {
   type ScopeLike,
   type StudyLike,
 } from "@/lib/chantier/resolve-workspace-entities";
-import { normalizePrepSources } from "@/lib/preparation/plan-source";
+import { normalizePrepSources } from "@/lib/preparation/plan-source-pure";
 import { scoreOrphanVisitMatch } from "@/lib/chantier/orphan-visit-matching";
 
 export type PreparationEntryMode = "visite" | "plan" | "mixte" | "devis" | "vide";

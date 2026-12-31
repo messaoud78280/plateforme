@@ -101,6 +101,22 @@ export async function POST(req: Request, ctx: Ctx) {
         );
       }
       const quoteId = body.quoteId?.trim() || null;
+      if (quoteId) {
+        const quote = await prisma.commercialQuote.findFirst({
+          where: {
+            id: quoteId,
+            organizationId: project.organizationId,
+            projectId,
+          },
+          select: { id: true },
+        });
+        if (!quote) {
+          return NextResponse.json(
+            { error: "Le devis indiqué n’appartient pas à ce chantier." },
+            { status: 409 },
+          );
+        }
+      }
       await prisma.siteVisit.update({
         where: { id: visit.id },
         data: {
@@ -108,6 +124,26 @@ export async function POST(req: Request, ctx: Ctx) {
           ...(quoteId && !visit.commercialQuoteId
             ? { commercialQuoteId: quoteId }
             : {}),
+        },
+      });
+      const { logSensitiveChange } = await import("@/lib/chantier/sensitive-audit");
+      await logSensitiveChange({
+        kind: quoteId && !visit.commercialQuoteId
+          ? "COMMERCIAL_QUOTE_ID_CHANGE"
+          : "DOCUMENT_REBIND",
+        actorUserId: session.user.id,
+        clientUserId: session.user.id,
+        projectId,
+        origin: "global-prep/attach_visit",
+        before: {
+          visitProjectId: visit.projectId,
+          commercialQuoteId: visit.commercialQuoteId,
+        },
+        after: {
+          visitProjectId: projectId,
+          commercialQuoteId: quoteId && !visit.commercialQuoteId
+            ? quoteId
+            : visit.commercialQuoteId,
         },
       });
       return NextResponse.json({

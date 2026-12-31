@@ -112,6 +112,7 @@ export function ProjectApprovisionnementsSection({
           offerCount: r.offerCount ?? 0,
           hasPricedOffer: r.hasPricedOffer ?? false,
           hasSelectedOffer: Boolean(r.selectedOfferId),
+          quantity: r.validatedOrderQuantity ?? r.quantityRequired,
         })),
       ),
     [activeRows],
@@ -321,12 +322,16 @@ export function ProjectApprovisionnementsSection({
   }
 
   const cards = [
-    { label: "Total besoins", value: summary.total },
+    { label: "Besoins identifiés", value: summary.identified },
+    { label: "Quantifiés", value: summary.quantified },
+    { label: "À détailler", value: summary.toDetail },
     { label: "À consulter", value: summary.toConsult },
     { label: "À commander", value: summary.toOrder },
     { label: "Sans fournisseur", value: summary.withoutSupplier },
     { label: "Sans prix", value: summary.withoutPrice },
-    { label: "Offre retenue", value: summary.withSelectedOffer },
+    { label: "Offres retenues", value: summary.withSelectedOffer },
+    { label: "Commandes passées", value: summary.ordered },
+    { label: "Livraisons reçues", value: summary.received },
     { label: "Couverts BC", value: summary.coveredByPo },
     { label: "Alertes", value: summary.alerts, alert: summary.alerts > 0 },
   ];

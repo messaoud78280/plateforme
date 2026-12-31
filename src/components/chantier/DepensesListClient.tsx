@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { roundMoney } from "@/lib/commercial/money";
-import type { SupplierInvoiceDto } from "@/lib/chantier/supplier-invoices";
+import type { SupplierInvoiceDto } from "@/lib/chantier/supplier-invoices-pure";
 import { cn } from "@/lib/cn";
 
 function fmt(n: number) {

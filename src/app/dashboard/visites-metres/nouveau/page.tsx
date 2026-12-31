@@ -73,6 +73,7 @@ export default async function NouvelleVisitePage({
         siteAddress: true,
         siteCity: true,
         client: { select: { name: true } },
+        clientExternalOrg: { select: { name: true, tradeName: true } },
       },
       orderBy: { updatedAt: "desc" },
       take: 80,
@@ -116,7 +117,10 @@ export default async function NouvelleVisitePage({
         title: p.title,
         siteAddress: p.siteAddress,
         siteCity: p.siteCity,
-        clientName: p.client?.name ?? null,
+        clientName:
+          p.clientExternalOrg?.tradeName?.trim() ||
+          p.clientExternalOrg?.name?.trim() ||
+          null,
       }))}
       users={members.map((m) => ({
         id: m.user.id,

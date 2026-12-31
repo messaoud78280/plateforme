@@ -155,6 +155,8 @@ export function CreateQuoteForm({
   defaultCurrency,
   defaultPaymentTerms,
   preparedByName,
+  initialProjectId = "",
+  initialClientId = "",
 }: {
   clients: QuoteClientOpt[];
   projects: QuoteProjectOpt[];
@@ -163,6 +165,8 @@ export function CreateQuoteForm({
   defaultCurrency?: string | null;
   defaultPaymentTerms?: string | null;
   preparedByName?: string | null;
+  initialProjectId?: string;
+  initialClientId?: string;
 }) {
   const router = useRouter();
   const validityDaysDefault =
@@ -170,10 +174,10 @@ export function CreateQuoteForm({
 
   const [clients, setClients] = useState(initialClients);
   const [subject, setSubject] = useState("");
-  const [clientId, setClientId] = useState("");
+  const [clientId, setClientId] = useState(initialClientId);
   const [clientQuery, setClientQuery] = useState("");
   const [clientMenuOpen, setClientMenuOpen] = useState(false);
-  const [projectId, setProjectId] = useState("");
+  const [projectId, setProjectId] = useState(initialProjectId);
   const [manualSiteAddress, setManualSiteAddress] = useState("");
   const [validityDays, setValidityDays] = useState(validityDaysDefault);
   const [validityDate, setValidityDate] = useState(() => addDaysIso(validityDaysDefault));

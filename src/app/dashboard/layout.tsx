@@ -280,8 +280,8 @@ export default async function DashboardLayout({
               role="group"
               aria-label="Messagerie et notifications"
             >
-              <MessagerieHeaderShortcut key={session.user.id} />
-              <NotificationsDropdown key={session.user.id} userId={session.user.id} />
+              <MessagerieHeaderShortcut key={`messagerie-${session.user.id}`} />
+              <NotificationsDropdown key={`notifications-${session.user.id}`} userId={session.user.id} />
             </div>
             <CommercialLaunchLink
               personType={personType}

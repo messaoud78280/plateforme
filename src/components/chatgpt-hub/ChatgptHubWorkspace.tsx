@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { cn } from "@/lib/cn";
@@ -14,6 +14,12 @@ import type { ChatgptHubSnapshot } from "@/lib/chatgpt-hub/load-hub-snapshot";
 import type { ChatgptHubHistoryItem } from "@/lib/chatgpt-hub/load-hub-history";
 import type { ContextSummaryBullet } from "@/lib/chatgpt-hub/context-summary";
 import type { RouteImportResult } from "@/lib/bework-import/types";
+import {
+  buildHubModuleRequestBody,
+  extractHubPreviewMeta,
+  hubCommitMissingMetaReason,
+  type HubPreviewMeta,
+} from "@/lib/chatgpt-hub/module-commit-body";
 
 type HubStep = "prepare" | "import" | "verify" | "history";
 
@@ -127,6 +133,11 @@ export function ChatgptHubWorkspace({
   const [historyNote, setHistoryNote] = useState<string | null>(null);
   const [commitBusy, setCommitBusy] = useState(false);
   const [modulePreview, setModulePreview] = useState<unknown>(null);
+  const [modulePreviewMeta, setModulePreviewMeta] = useState<HubPreviewMeta>({
+    sourcesFingerprint: null,
+    draftHash: null,
+  });
+  const commitLockRef = useRef(false);
 
   const syncUrl = useCallback(
     (next: {
@@ -312,6 +323,7 @@ export function ChatgptHubWorkspace({
     setAnalyzeResult(null);
     setCorrectionText(null);
     setModulePreview(null);
+    setModulePreviewMeta({ sourcesFingerprint: null, draftHash: null });
     try {
       const hints = {
         expectedModule: missionId ? missionExpectedModule(missionId) : "ANY",
@@ -390,6 +402,7 @@ export function ChatgptHubWorkspace({
 
   async function runModulePreviewAndMaybeCommit(mode: "preview" | "commit") {
     if (!analyzeResult?.ok || !missionId) return;
+    if (commitLockRef.current) return;
     if (recetteMode) {
       if (mode === "commit") {
         showToast(
@@ -409,161 +422,231 @@ export function ChatgptHubWorkspace({
       return;
     }
     const format = analyzeResult.format;
+    commitLockRef.current = true;
     setCommitBusy(true);
     setError(null);
     try {
-      if (format === "bework_quote_bundle_v1") {
-        const endpoint =
-          mode === "preview"
-            ? `/api/projets/${projectId}/quote-create/preview`
-            : `/api/projets/${projectId}/quote-create/commit`;
-        const res = await fetch(endpoint, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            raw: pasteRaw,
-            studyId: studyId || snapshot?.ids.latestStudyId || null,
-          }),
-        });
-        const data = await res.json().catch(() => null);
-        if (!res.ok || !data?.ok) {
-          throw new Error(data?.error ?? "Action impossible");
-        }
-        if (mode === "preview") {
-          setModulePreview(data.preview ?? data);
-          showToast("Prévisualisation devis prête");
-        } else {
-          showToast("Brouillon de devis créé");
-          if (data.href) router.push(data.href);
-          else if (data.quoteId) {
-            router.push(`/dashboard/devis-facturation/devis/${data.quoteId}`);
-          }
-        }
-        return;
-      }
-
-      if (
-        format === "bework_prep_bundle_v1" ||
-        format === "bework_takeoff_bundle_v1"
-      ) {
-        const endpoint =
-          mode === "preview"
-            ? `/api/projets/${projectId}/takeoff-create/preview`
-            : `/api/projets/${projectId}/takeoff-create/commit`;
-        const res = await fetch(endpoint, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            raw: pasteRaw,
-            visitId: visitId || null,
-          }),
-        });
-        const data = await res.json().catch(() => null);
-        if (!res.ok || !data?.ok) {
-          throw new Error(data?.error ?? "Action impossible");
-        }
-        if (mode === "preview") {
-          setModulePreview(data.preview ?? data);
-          showToast("Prévisualisation métré prête");
-        } else {
-          showToast("Métré enregistré");
-          if (data.href) router.push(data.href);
-          router.refresh();
-        }
-        return;
-      }
-
-      if (
-        format === "bework_schedule_ai_v2" ||
-        format === "bework_schedule_ai_v1"
-      ) {
-        const endpoint =
-          mode === "preview"
-            ? `/api/projets/${projectId}/planning-v2/preview`
-            : `/api/projets/${projectId}/planning-v2/commit`;
-        const res = await fetch(endpoint, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ raw: pasteRaw }),
-        });
-        const data = await res.json().catch(() => null);
-        if (!res.ok || !data?.ok) {
-          throw new Error(data?.error ?? "Action impossible");
-        }
-        if (mode === "preview") {
-          setModulePreview(data.preview ?? data);
-          showToast("Prévisualisation planning prête");
-        } else {
-          showToast("Planning prévisionnel créé");
-          if (data.href) router.push(data.href);
-          router.refresh();
-        }
-        return;
-      }
-
-      if (format === "bework_site_survey_v1") {
-        const vId = visitId || snapshot?.ids.latestVisitId;
-        if (!vId) throw new Error("Visite technique manquante");
-        const endpoint =
-          mode === "preview"
-            ? `/api/site-visits/${vId}/chatgpt-fill/preview`
-            : `/api/site-visits/${vId}/chatgpt-fill/commit`;
-        const res = await fetch(endpoint, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ raw: pasteRaw }),
-        });
-        const data = await res.json().catch(() => null);
-        if (!res.ok || !data?.ok) {
-          throw new Error(data?.error ?? "Action impossible");
-        }
-        if (mode === "preview") {
-          setModulePreview(data.preview ?? data);
-          showToast("Prévisualisation visite prête");
-        } else {
-          showToast("Visite mise à jour");
-          router.refresh();
-        }
-        return;
-      }
-
-      if (format === "bework_patch_v1") {
-        const endpoint =
-          mode === "preview"
-            ? "/api/bework-patch/analyze"
-            : "/api/bework-patch/commit";
-        const res = await fetch(endpoint, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            raw: pasteRaw,
-            projectId,
-            section: section || undefined,
-            entityId: entityId || undefined,
-          }),
-        });
-        const data = await res.json().catch(() => null);
-        if (!res.ok || data?.ok === false) {
-          throw new Error(data?.error ?? "Action impossible");
-        }
-        if (mode === "preview") {
-          setModulePreview(data.preview ?? data);
-          showToast("Comparatif des modifications prêt");
-        } else {
-          showToast("Modifications appliquées");
-          router.refresh();
-        }
-        return;
-      }
-
-      throw new Error(
-        "Ce type de document nécessite encore la prévisualisation dédiée du module. Les contrôles d’analyse sont déjà valides.",
-      );
+      await runModulePreviewAndMaybeCommitUnlocked(mode, format, modulePreviewMeta);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Erreur");
     } finally {
+      commitLockRef.current = false;
       setCommitBusy(false);
     }
+  }
+
+  async function runModulePreviewAndMaybeCommitUnlocked(
+    mode: "preview" | "commit",
+    format: string,
+    incomingMeta: HubPreviewMeta,
+  ) {
+    let meta = incomingMeta;
+    const postJson = async (endpoint: string, body: Record<string, unknown>) => {
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json().catch(() => null);
+      return { res, data };
+    };
+
+    const previewThenStore = async (endpoint: string, body: Record<string, unknown>) => {
+      const { res, data } = await postJson(endpoint, body);
+      if (!res.ok || !data?.ok) {
+        throw new Error(data?.error ?? "Action impossible");
+      }
+      const nextMeta = extractHubPreviewMeta(data);
+      setModulePreview(data.preview ?? data);
+      setModulePreviewMeta(nextMeta);
+      return { data, meta: nextMeta };
+    };
+
+    if (format === "bework_quote_bundle_v1") {
+      const previewEndpoint = `/api/projets/${projectId}/quote-create/preview`;
+      if (mode === "preview" || !meta.sourcesFingerprint) {
+        const previewed = await previewThenStore(
+          previewEndpoint,
+          buildHubModuleRequestBody({
+            format,
+            mode: "preview",
+            raw: pasteRaw,
+            projectId,
+            studyId: studyId || snapshot?.ids.latestStudyId || null,
+            meta,
+          }),
+        );
+        meta = previewed.meta;
+        if (mode === "preview") {
+          showToast("Prévisualisation devis prête");
+          return;
+        }
+      }
+      const missing = hubCommitMissingMetaReason(format, meta);
+      if (missing) throw new Error(missing);
+      const { res, data } = await postJson(
+        `/api/projets/${projectId}/quote-create/commit`,
+        buildHubModuleRequestBody({
+          format,
+          mode: "commit",
+          raw: pasteRaw,
+          projectId,
+          studyId: studyId || snapshot?.ids.latestStudyId || null,
+          meta,
+        }),
+      );
+      if (!res.ok || !data?.ok) {
+        throw new Error(data?.error ?? "Action impossible");
+      }
+      showToast("Brouillon de devis créé");
+      if (data.href) router.push(data.href);
+      else if (data.quoteId) {
+        router.push(`/dashboard/devis-facturation/devis/${data.quoteId}`);
+      }
+      return;
+    }
+
+    if (
+      format === "bework_prep_bundle_v1" ||
+      format === "bework_takeoff_bundle_v1"
+    ) {
+      if (mode === "preview" || !meta.sourcesFingerprint) {
+        const previewed = await previewThenStore(
+          `/api/projets/${projectId}/takeoff-create/preview`,
+          buildHubModuleRequestBody({
+            format,
+            mode: "preview",
+            raw: pasteRaw,
+            projectId,
+            visitId: visitId || null,
+            meta,
+          }),
+        );
+        meta = previewed.meta;
+        if (mode === "preview") {
+          showToast("Prévisualisation métré prête");
+          return;
+        }
+      }
+      const missing = hubCommitMissingMetaReason(format, meta);
+      if (missing) throw new Error(missing);
+      const { res, data } = await postJson(
+        `/api/projets/${projectId}/takeoff-create/commit`,
+        buildHubModuleRequestBody({
+          format,
+          mode: "commit",
+          raw: pasteRaw,
+          projectId,
+          visitId: visitId || null,
+          meta,
+        }),
+      );
+      if (!res.ok || !data?.ok) {
+        throw new Error(data?.error ?? "Action impossible");
+      }
+      showToast("Métré enregistré");
+      if (data.href) router.push(data.href);
+      router.refresh();
+      return;
+    }
+
+    if (
+      format === "bework_schedule_ai_v2" ||
+      format === "bework_schedule_ai_v1"
+    ) {
+      if (mode === "preview" || !meta.sourcesFingerprint || !meta.draftHash) {
+        const previewed = await previewThenStore(
+          `/api/projets/${projectId}/planning-v2/preview`,
+          buildHubModuleRequestBody({
+            format,
+            mode: "preview",
+            raw: pasteRaw,
+            projectId,
+            studyId: studyId || snapshot?.ids.latestStudyId || null,
+            meta,
+          }),
+        );
+        meta = previewed.meta;
+        if (mode === "preview") {
+          showToast("Prévisualisation planning prête");
+          return;
+        }
+      }
+      const missing = hubCommitMissingMetaReason(format, meta);
+      if (missing) throw new Error(missing);
+      const { res, data } = await postJson(
+        `/api/projets/${projectId}/planning-v2/commit`,
+        buildHubModuleRequestBody({
+          format,
+          mode: "commit",
+          raw: pasteRaw,
+          projectId,
+          studyId: studyId || snapshot?.ids.latestStudyId || null,
+          meta,
+        }),
+      );
+      if (!res.ok || !data?.ok) {
+        throw new Error(data?.error ?? "Action impossible");
+      }
+      showToast("Planning prévisionnel créé");
+      if (data.href) router.push(data.href);
+      router.refresh();
+      return;
+    }
+
+    if (format === "bework_site_survey_v1") {
+      const vId = visitId || snapshot?.ids.latestVisitId;
+      if (!vId) throw new Error("Visite technique manquante");
+      const endpoint =
+        mode === "preview"
+          ? `/api/site-visits/${vId}/chatgpt-fill/preview`
+          : `/api/site-visits/${vId}/chatgpt-fill/commit`;
+      const { res, data } = await postJson(endpoint, { raw: pasteRaw });
+      if (!res.ok || !data?.ok) {
+        throw new Error(data?.error ?? "Action impossible");
+      }
+      if (mode === "preview") {
+        setModulePreview(data.preview ?? data);
+        showToast("Prévisualisation visite prête");
+      } else {
+        showToast("Visite mise à jour");
+        router.refresh();
+      }
+      return;
+    }
+
+    if (format === "bework_patch_v1") {
+      const endpoint =
+        mode === "preview"
+          ? "/api/bework-patch/analyze"
+          : "/api/bework-patch/commit";
+      const { res, data } = await postJson(
+        endpoint,
+        buildHubModuleRequestBody({
+          format,
+          mode,
+          raw: pasteRaw,
+          projectId,
+          section: section || undefined,
+          entityId: entityId || undefined,
+        }),
+      );
+      if (!res.ok || data?.ok === false) {
+        throw new Error(data?.error ?? "Action impossible");
+      }
+      if (mode === "preview") {
+        setModulePreview(data.preview ?? data);
+        showToast("Comparatif des modifications prêt");
+      } else {
+        showToast("Modifications appliquées");
+        router.refresh();
+      }
+      return;
+    }
+
+    throw new Error(
+      "Ce type de document nécessite encore la prévisualisation dédiée du module. Les contrôles d’analyse sont déjà valides.",
+    );
   }
 
   function selectMission(id: BeworkMissionId) {
@@ -572,6 +655,7 @@ export function ChatgptHubWorkspace({
     setAnalyzeResult(null);
     setCorrectionText(null);
     setModulePreview(null);
+    setModulePreviewMeta({ sourcesFingerprint: null, draftHash: null });
     syncUrl({ mission: id, step: "prepare" });
   }
 
@@ -963,6 +1047,7 @@ export function ChatgptHubWorkspace({
                 setAnalyzeResult(null);
                 setCorrectionText(null);
                 setModulePreview(null);
+                setModulePreviewMeta({ sourcesFingerprint: null, draftHash: null });
               }}
               className="rounded-lg border border-transparent px-3 py-1.5 text-[13px] font-medium text-slate-500 hover:underline"
             >
@@ -1241,6 +1326,7 @@ export function ChatgptHubWorkspace({
               onClick={() => {
                 setAnalyzeResult(null);
                 setModulePreview(null);
+                setModulePreviewMeta({ sourcesFingerprint: null, draftHash: null });
                 setPasteRaw("");
                 setStep("prepare");
                 syncUrl({ step: "prepare" });

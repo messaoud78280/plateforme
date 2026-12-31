@@ -416,9 +416,10 @@ export function PrepStudyWorkspace({
       if (st === "error") errors++;
       if (st === "revalidate") revalidate++;
       if (st === "validated") validated++;
+      if (l.provenance === "HYPOTHESE") hypo++;
       if (node && l.formula) {
         const s = summarizeBases(node.bases);
-        if (s.hypotheses.length) hypo++;
+        if (l.provenance !== "HYPOTHESE" && s.hypotheses.length) hypo++;
         if (s.toVerify.length) verify++;
       }
     }

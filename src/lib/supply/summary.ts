@@ -16,6 +16,8 @@ export type SupplyNeedSummaryInput = {
   hasPricedOffer?: boolean;
   /** selectedOfferId renseigné */
   hasSelectedOffer?: boolean;
+  quantity?: number | null;
+  delivered?: boolean;
 };
 
 export type SupplyCockpitSummary = {
@@ -28,6 +30,12 @@ export type SupplyCockpitSummary = {
   coveredByPo: number;
   alerts: number;
   byCategory: Partial<Record<SupplyCategory, number>>;
+  identified: number;
+  quantified: number;
+  toDetail: number;
+  ordered: number;
+  received: number;
+  complete: boolean;
 };
 
 export function summarizeSupplyNeeds(
@@ -42,6 +50,10 @@ export function summarizeSupplyNeeds(
   let withoutSupplier = 0;
   let withoutPrice = 0;
   let withSelectedOffer = 0;
+  let quantified = 0;
+  let toDetail = 0;
+  let ordered = 0;
+  let received = 0;
 
   for (const r of active) {
     const cat = (r.category ?? "MATERIAL") as SupplyCategory;
@@ -71,10 +83,31 @@ export function summarizeSupplyNeeds(
     if (offerCount === 0) withoutSupplier += 1;
     if (!r.hasPricedOffer) withoutPrice += 1;
     if (r.hasSelectedOffer) withSelectedOffer += 1;
+    if (r.quantity != null && Number.isFinite(r.quantity) && r.quantity > 0) {
+      quantified += 1;
+    } else {
+      toDetail += 1;
+    }
+    if (
+      r.coverageState === "COMMANDE" ||
+      r.coverageState === "PARTIELLEMENT_COMMANDE" ||
+      r.coverageState === "PARTIELLEMENT_RECU" ||
+      r.coverageState === "RECU"
+    ) {
+      ordered += 1;
+    }
+    if (r.coverageState === "RECU" || r.delivered) received += 1;
   }
 
+  const identified = active.length;
+  const complete =
+    identified > 0 &&
+    toDetail === 0 &&
+    withoutSupplier === 0 &&
+    withoutPrice === 0;
+
   return {
-    total: active.length,
+    total: identified,
     toConsult,
     toOrder,
     withoutSupplier,
@@ -83,5 +116,11 @@ export function summarizeSupplyNeeds(
     coveredByPo,
     alerts,
     byCategory,
+    identified,
+    quantified,
+    toDetail,
+    ordered,
+    received,
+    complete,
   };
 }

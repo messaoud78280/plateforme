@@ -55,3 +55,19 @@ next-env.d.ts
 .admin-setup.local.json
 
 .admin-setup-url.local
+
+# artefacts locaux
+/tmp/
+/.tmp/
+/docs/**/captures/
+*.log
+
+# ressources locales hors offre actuelle
+/public/vitrine/22-tech.jpg
+/public/marketing/bework-hero-intro.mp3
+/public/marketing/formation-programme-desk.png
+/public/marketing/formation-programme-scene-2048.jpg
+/public/marketing/formation-why-scene-2560.jpg
+
+# configuration machine locale
+/scripts/com.bework.backup-quotidien.plist
